@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   ChevronRight, 
   ChevronLeft, 
@@ -464,12 +464,38 @@ const TAB_META: Record<AppTab, { title: string; description: string }> = {
   },
 };
 
+function getArticleSlug(art: Pick<Article, 'id'> & { slug?: string }): string {
+  return (art.slug || art.id || '').trim();
+}
+
+function getArticleSlugFromLocation(): string | null {
+  if (typeof window === 'undefined') return null;
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const match = path.match(/^\/contenido\/([^/]+)$/i);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
+function toAbsoluteAssetUrl(url?: string | null): string {
+  const defaultOg = `${SITE_URL}/Fotos/Imagen%20para%20Inicio%20-%2001.jpg`;
+  if (!url) return defaultOg;
+  const clean = parseImageMeta(url).cleanUrl.trim();
+  if (!clean || clean.startsWith('data:')) return defaultOg;
+  if (/^https?:\/\//i.test(clean)) return clean;
+  return `${SITE_URL}${encodeURI(clean.startsWith('/') ? clean : `/${clean}`)}`;
+}
+
 function getTabFromLocation(): AppTab {
   if (typeof window === 'undefined') return 'inicio';
   const { pathname, hash, search } = window.location;
   if (hash === '#admin' || new URLSearchParams(search).has('admin')) return 'login';
   if (hash === '#unete') return 'unete';
   const path = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
+  if (/^\/contenido\/[^/]+$/i.test(path)) return 'contenido';
   const match = (Object.keys(TAB_PATHS) as Exclude<AppTab, '404'>[]).find((t) => TAB_PATHS[t] === path);
   return match ?? '404';
 }
@@ -686,6 +712,8 @@ export function App() {
     }
   }, [articlesList]);
 
+  const [articlesLoaded, setArticlesLoaded] = useState(false);
+
   // Sincronizar artículos del blog desde la API de HostGator (con fallback resiliente)
   useEffect(() => {
     let isMounted = true;
@@ -695,6 +723,8 @@ export function App() {
       }
     }).catch(err => {
       console.warn('[WIC Sync] Usando fallback local para artículos:', err);
+    }).finally(() => {
+      if (isMounted) setArticlesLoaded(true);
     });
     return () => { isMounted = false; };
   }, []);
@@ -1088,12 +1118,44 @@ export function App() {
     }
   ];
 
+  const initialArticleSlugRef = useRef<string | null>(getArticleSlugFromLocation());
+  const articlesListRef = useRef<Article[]>(articlesList);
+  useEffect(() => {
+    articlesListRef.current = articlesList;
+  }, [articlesList]);
+
+  // ── DEEP LINK DE ARTÍCULOS: abre /contenido/:slug al cargar o sincronizar con MySQL ──
+  useEffect(() => {
+    const targetSlug = initialArticleSlugRef.current;
+    if (!targetSlug || activeTab !== 'contenido' || adminPreviewOrigin) return;
+    const match = articlesList.find((a) => {
+      const slug = getArticleSlug(a).toLowerCase();
+      return slug === targetSlug.toLowerCase() || a.id.toLowerCase() === targetSlug.toLowerCase();
+    });
+    if (match) {
+      setSelectedArticle(match);
+      initialArticleSlugRef.current = null;
+    } else if (articlesLoaded) {
+      initialArticleSlugRef.current = null;
+    }
+  }, [activeTab, articlesList, articlesLoaded, adminPreviewOrigin]);
+
   // ── ROUTER: botones atrás/adelante del navegador y cambios de hash (#admin, #unete) ──
   useEffect(() => {
     const syncFromUrl = () => {
-      setActiveTab(getTabFromLocation());
+      const nextTab = getTabFromLocation();
+      setActiveTab(nextTab);
       setViewingEventDetail(false);
-      setSelectedArticle(null);
+      const slug = getArticleSlugFromLocation();
+      if (nextTab === 'contenido' && slug) {
+        const match = articlesListRef.current.find((a) => {
+          const aSlug = getArticleSlug(a).toLowerCase();
+          return aSlug === slug.toLowerCase() || a.id.toLowerCase() === slug.toLowerCase();
+        });
+        setSelectedArticle(match || null);
+      } else {
+        setSelectedArticle(null);
+      }
     };
     window.addEventListener('popstate', syncFromUrl);
     window.addEventListener('hashchange', syncFromUrl);
@@ -1103,41 +1165,54 @@ export function App() {
     };
   }, []);
 
-  // ── SEO: al cambiar de sección se actualiza la URL, el título, la descripción, la canónica y BreadcrumbList JSON-LD ──
+  // ── SEO: al cambiar de sección o artículo se actualiza la URL, título, descripción, Open Graph, canónica, BreadcrumbList y Article JSON-LD ──
   useEffect(() => {
-    if (activeTab !== '404') {
-      const targetPath = TAB_PATHS[activeTab];
+    const isReadingPublicArticle = activeTab === 'contenido' && Boolean(selectedArticle) && !adminPreviewOrigin;
+    const waitingInitialArticle = activeTab === 'contenido' && !selectedArticle && Boolean(initialArticleSlugRef.current);
+    const articleSlug = isReadingPublicArticle && selectedArticle ? getArticleSlug(selectedArticle) : null;
+    const resolvedPath = activeTab === '404'
+      ? '/'
+      : articleSlug
+        ? `/contenido/${encodeURIComponent(articleSlug)}`
+        : TAB_PATHS[activeTab];
+
+    if (activeTab !== '404' && !waitingInitialArticle && !adminPreviewOrigin) {
       const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
-      if (currentPath.toLowerCase() !== targetPath || window.location.hash) {
-        window.history.pushState({ tab: activeTab }, '', targetPath);
+      if (currentPath.toLowerCase() !== resolvedPath.toLowerCase() || window.location.hash) {
+        window.history.pushState({ tab: activeTab, articleSlug }, '', resolvedPath);
       }
     }
 
     const baseMeta = TAB_META[activeTab];
     let pageTitle = baseMeta.title;
     let pageDescription = baseMeta.description;
+    let pageImage = toAbsoluteAssetUrl(null);
 
     if (activeTab === 'contenido' && selectedArticle) {
       pageTitle = `${selectedArticle.title} | WIC Colombia`;
       pageDescription = selectedArticle.summary || baseMeta.description;
+      pageImage = toAbsoluteAssetUrl(selectedArticle.image);
     } else if (activeTab === 'eventos' && viewingEventDetail && currentEvent) {
       pageTitle = `${currentEvent.title} | Eventos WIC Colombia`;
       pageDescription = currentEvent.subtitle || baseMeta.description;
     }
 
-    const canonicalUrl = activeTab === '404' ? `${SITE_URL}/` : `${SITE_URL}${TAB_PATHS[activeTab]}`;
+    const canonicalUrl = `${SITE_URL}${resolvedPath}`;
     document.title = pageTitle;
     setMetaTag('meta[name="description"]', 'name', 'description', pageDescription);
     setMetaTag('meta[name="robots"]', 'name', 'robots',
       activeTab === 'login' || activeTab === '404'
         ? 'noindex, follow'
         : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    setMetaTag('meta[property="og:type"]', 'property', 'og:type', isReadingPublicArticle ? 'article' : 'website');
     setMetaTag('meta[property="og:title"]', 'property', 'og:title', pageTitle);
     setMetaTag('meta[property="og:description"]', 'property', 'og:description', pageDescription);
     setMetaTag('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+    setMetaTag('meta[property="og:image"]', 'property', 'og:image', pageImage);
     setMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
     setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', pageDescription);
     setMetaTag('meta[name="twitter:url"]', 'name', 'twitter:url', canonicalUrl);
+    setMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', pageImage);
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
@@ -1164,6 +1239,14 @@ export function App() {
           '@type': 'ListItem',
           position: 2,
           name: TAB_BREADCRUMB_NAMES[activeTab],
+          item: `${SITE_URL}${TAB_PATHS[activeTab]}`,
+        });
+      }
+      if (isReadingPublicArticle && selectedArticle) {
+        items.push({
+          '@type': 'ListItem',
+          position: 3,
+          name: selectedArticle.title,
           item: canonicalUrl,
         });
       }
@@ -1175,7 +1258,45 @@ export function App() {
     } else if (bcScript) {
       bcScript.remove();
     }
-  }, [activeTab, selectedArticle, viewingEventDetail, currentEvent]);
+
+    // Datos estructurados Article JSON-LD para publicaciones individuales
+    let artScript = document.head.querySelector<HTMLScriptElement>('#wic-article-jsonld');
+    if (isReadingPublicArticle && selectedArticle) {
+      if (!artScript) {
+        artScript = document.createElement('script');
+        artScript.id = 'wic-article-jsonld';
+        artScript.type = 'application/ld+json';
+        document.head.appendChild(artScript);
+      }
+      artScript.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: selectedArticle.title,
+        description: selectedArticle.summary || pageDescription,
+        image: [pageImage],
+        inLanguage: 'es-CO',
+        articleSection: selectedArticle.category || 'Compliance',
+        author: {
+          '@type': 'Person',
+          name: selectedArticle.author || 'WIC Colombia',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Women in Compliance Colombia',
+          logo: {
+            '@type': 'ImageObject',
+            url: `${SITE_URL}/Logo/LOGO%20WIC%20COLOMBIA%20-%20RGB%20-%2001.png`,
+          },
+        },
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': canonicalUrl,
+        },
+      });
+    } else if (artScript) {
+      artScript.remove();
+    }
+  }, [activeTab, selectedArticle, viewingEventDetail, currentEvent, adminPreviewOrigin]);
 
   // ── SCROLL REVEAL: IntersectionObserver robusto al cambiar de vista ──
   useEffect(() => {
@@ -4444,7 +4565,19 @@ export function App() {
                                   marginBottom: '0.6rem', 
                                   lineHeight: '1.3'
                                 }}>
-                                  {art.title}
+                                  <a
+                                    href={`/contenido/${encodeURIComponent(getArticleSlug(art))}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (isPlainLeftClick(e)) {
+                                        e.preventDefault();
+                                        openArticleDetail(art);
+                                      }
+                                    }}
+                                    style={{ color: 'inherit', textDecoration: 'none' }}
+                                  >
+                                    {art.title}
+                                  </a>
                                 </h3>
 
                                 <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: '1.6', margin: 0, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>

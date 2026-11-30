@@ -28,7 +28,7 @@
       ]
     },
     {
-      "source": "/(robots.txt|sitemap.xml|site.webmanifest)",
+      "source": "/(robots.txt|site.webmanifest)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -65,11 +65,33 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/sitemap.xml"
+      "destination": "/api/sitemap"
     },
     {
       "source": "/site.webmanifest",
       "destination": "/site.webmanifest"
+    },
+    {
+      "source": "/(eventos|miembros|contenido|opentowork|unete)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|LinkedInBot|Twitterbot|Slackbot|TelegramBot|Discordbot).*"
+        }
+      ],
+      "destination": "/api/social-meta?path=/$1"
+    },
+    {
+      "source": "/contenido/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|LinkedInBot|Twitterbot|Slackbot|TelegramBot|Discordbot).*"
+        }
+      ],
+      "destination": "/api/social-meta?path=/contenido/:slug"
     },
     {
       "source": "/(.*)",

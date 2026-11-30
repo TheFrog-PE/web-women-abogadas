@@ -414,6 +414,89 @@ async function verifyPassword(password: string, expectedHash: string): Promise<b
   }
 }
 
+// ── ENRUTAMIENTO SEO: cada sección tiene su propia URL, título y descripción ──
+type AppTab = 'inicio' | 'miembros' | 'eventos' | 'contenido' | 'opentowork' | 'login' | '404' | 'unete';
+
+const SITE_URL = 'https://wiccolombia.com';
+
+const TAB_PATHS: Record<Exclude<AppTab, '404'>, string> = {
+  inicio: '/',
+  miembros: '/miembros',
+  eventos: '/eventos',
+  contenido: '/contenido',
+  opentowork: '/opentowork',
+  unete: '/unete',
+  login: '/admin',
+};
+
+const TAB_META: Record<AppTab, { title: string; description: string }> = {
+  inicio: {
+    title: 'Women in Compliance Colombia | Red de Liderazgo, Ética y Gobierno Corporativo',
+    description: 'Comunidad oficial y red profesional de mujeres líderes y abogadas en Colombia dedicadas a la ética empresarial, cumplimiento normativo (SAGRILAFT, PTEE) y gobierno corporativo.',
+  },
+  miembros: {
+    title: 'Miembros y Afiliadas Fundadoras | WIC Colombia',
+    description: 'Directorio de afiliadas fundadoras y miembros de Women in Compliance Colombia: abogadas, oficiales de cumplimiento y expertas en gobierno corporativo.',
+  },
+  eventos: {
+    title: 'Eventos y Desayunos de Liderazgo | WIC Colombia',
+    description: 'Agenda de eventos, desayunos ejecutivos y espacios de networking de alta dirección en compliance, riesgos y gobierno corporativo en Colombia.',
+  },
+  contenido: {
+    title: 'Contenidos y Artículos de Compliance | WIC Colombia',
+    description: 'Artículos técnicos, análisis y recursos sobre SAGRILAFT, SARLAFT, PTEE, anticorrupción, protección de datos y buen gobierno corporativo.',
+  },
+  opentowork: {
+    title: 'Open to Work: Talento en Compliance | WIC Colombia',
+    description: 'Directorio de talento Open to Work: consultoras, conferencistas y especialistas en cumplimiento normativo y gobierno corporativo disponibles para nuevos retos.',
+  },
+  unete: {
+    title: 'Únete a WIC Colombia | Membresía y Afiliación',
+    description: 'Postúlate a la red Women in Compliance Colombia. Conoce los planes de afiliación estándar y corporativa y sus beneficios.',
+  },
+  login: {
+    title: 'Acceso Directivo | WIC Colombia',
+    description: 'Panel de acceso para la junta directiva de WIC Colombia.',
+  },
+  '404': {
+    title: 'Página no encontrada | WIC Colombia',
+    description: 'La página que buscas no existe en Women in Compliance Colombia.',
+  },
+};
+
+function getTabFromLocation(): AppTab {
+  if (typeof window === 'undefined') return 'inicio';
+  const { pathname, hash, search } = window.location;
+  if (hash === '#admin' || new URLSearchParams(search).has('admin')) return 'login';
+  if (hash === '#unete') return 'unete';
+  const path = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
+  const match = (Object.keys(TAB_PATHS) as Exclude<AppTab, '404'>[]).find((t) => TAB_PATHS[t] === path);
+  return match ?? '404';
+}
+
+function setMetaTag(selector: string, attr: 'name' | 'property', key: string, content: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(selector);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+const TAB_BREADCRUMB_NAMES: Record<Exclude<AppTab, 'login' | '404'>, string> = {
+  inicio: 'Inicio',
+  miembros: 'Miembros y Afiliadas',
+  eventos: 'Eventos',
+  contenido: 'Contenidos',
+  opentowork: 'Open to Work',
+  unete: 'Únete a WIC',
+};
+
+function isPlainLeftClick(e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; button: number }): boolean {
+  return !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
+}
+
 export function App() {
   // Estados reactivos dinámicos con persistencia real en localStorage entre Intranet y Web Pública
   const [membersList, setMembersList] = useState<Member[]>(() => {
@@ -504,7 +587,7 @@ export function App() {
     return () => { isMounted = false; };
   }, []);
 
-  const [activeTab, setActiveTab] = useState<'inicio' | 'miembros' | 'eventos' | 'contenido' | 'opentowork' | 'login' | '404' | 'unete'>('inicio');
+  const [activeTab, setActiveTab] = useState<AppTab>(getTabFromLocation);
   const [unetePlanSelected, setUnetePlanSelected] = useState<'estandar' | 'corporativa'>('estandar');
   const [uneteFormData, setUneteFormData] = useState({
     name: '',
@@ -842,20 +925,94 @@ export function App() {
     }
   ];
 
-  // Listener for hash route #admin o parámetro ?admin
+  // ── ROUTER: botones atrás/adelante del navegador y cambios de hash (#admin, #unete) ──
   useEffect(() => {
-    const handleHash = () => {
-      const hasAdminParam = new URLSearchParams(window.location.search).has('admin');
-      if (window.location.hash === '#admin' || window.location.pathname.endsWith('/admin') || hasAdminParam) {
-        setActiveTab('login');
-      } else if (window.location.hash === '#unete' || window.location.pathname.endsWith('/unete')) {
-        setActiveTab('unete');
-      }
+    const syncFromUrl = () => {
+      setActiveTab(getTabFromLocation());
+      setViewingEventDetail(false);
+      setSelectedArticle(null);
     };
-    handleHash();
-    window.addEventListener('hashchange', handleHash);
-    return () => window.removeEventListener('hashchange', handleHash);
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
   }, []);
+
+  // ── SEO: al cambiar de sección se actualiza la URL, el título, la descripción, la canónica y BreadcrumbList JSON-LD ──
+  useEffect(() => {
+    if (activeTab !== '404') {
+      const targetPath = TAB_PATHS[activeTab];
+      const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (currentPath.toLowerCase() !== targetPath || window.location.hash) {
+        window.history.pushState({ tab: activeTab }, '', targetPath);
+      }
+    }
+
+    const baseMeta = TAB_META[activeTab];
+    let pageTitle = baseMeta.title;
+    let pageDescription = baseMeta.description;
+
+    if (activeTab === 'contenido' && selectedArticle) {
+      pageTitle = `${selectedArticle.title} | WIC Colombia`;
+      pageDescription = selectedArticle.summary || baseMeta.description;
+    } else if (activeTab === 'eventos' && viewingEventDetail && currentEvent) {
+      pageTitle = `${currentEvent.title} | Eventos WIC Colombia`;
+      pageDescription = currentEvent.subtitle || baseMeta.description;
+    }
+
+    const canonicalUrl = activeTab === '404' ? `${SITE_URL}/` : `${SITE_URL}${TAB_PATHS[activeTab]}`;
+    document.title = pageTitle;
+    setMetaTag('meta[name="description"]', 'name', 'description', pageDescription);
+    setMetaTag('meta[name="robots"]', 'name', 'robots',
+      activeTab === 'login' || activeTab === '404'
+        ? 'noindex, follow'
+        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    setMetaTag('meta[property="og:title"]', 'property', 'og:title', pageTitle);
+    setMetaTag('meta[property="og:description"]', 'property', 'og:description', pageDescription);
+    setMetaTag('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+    setMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
+    setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', pageDescription);
+    setMetaTag('meta[name="twitter:url"]', 'name', 'twitter:url', canonicalUrl);
+
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+
+    // Datos estructurados dinámicos BreadcrumbList para Google Search
+    let bcScript = document.head.querySelector<HTMLScriptElement>('#wic-breadcrumb-jsonld');
+    if (activeTab !== 'login' && activeTab !== '404') {
+      if (!bcScript) {
+        bcScript = document.createElement('script');
+        bcScript.id = 'wic-breadcrumb-jsonld';
+        bcScript.type = 'application/ld+json';
+        document.head.appendChild(bcScript);
+      }
+      const items: Array<{ '@type': string; position: number; name: string; item: string }> = [
+        { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_URL}/` },
+      ];
+      if (activeTab !== 'inicio') {
+        items.push({
+          '@type': 'ListItem',
+          position: 2,
+          name: TAB_BREADCRUMB_NAMES[activeTab],
+          item: canonicalUrl,
+        });
+      }
+      bcScript.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: items,
+      });
+    } else if (bcScript) {
+      bcScript.remove();
+    }
+  }, [activeTab, selectedArticle, viewingEventDetail, currentEvent]);
 
   // ── SCROLL REVEAL: IntersectionObserver robusto ──
   useEffect(() => {
@@ -925,9 +1082,18 @@ export function App() {
           }}>
             
             {/* LOGO WIC (BLANCO EN TOP TRANSPARENTE, NORMAL AL ESCROLEAR) */}
-            <div 
-              onClick={() => setActiveTab('inicio')} 
-              style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' }}
+            <a 
+              href="/"
+              onClick={(e) => {
+                if (isPlainLeftClick(e)) {
+                  e.preventDefault();
+                  setActiveTab('inicio');
+                  setViewingEventDetail(false);
+                  setSelectedArticle(null);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }} 
+              style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem', textDecoration: 'none' }}
             >
               <img 
                 src="/Logo/Logo WIC COL  (1).png" 
@@ -939,19 +1105,24 @@ export function App() {
                   transition: 'all 0.2s ease'
                 }} 
               />
-            </div>
+            </a>
 
             {/* NAVIGATION LINKS (DESKTOP) */}
             <nav className="desktop-nav-menu" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               {(['inicio', 'eventos', 'opentowork', 'contenido', 'miembros'] as const).map((tab) => (
-                <button
+                <a
                   key={tab}
+                  href={TAB_PATHS[tab]}
+                  aria-current={activeTab === tab ? 'page' : undefined}
                   className={`nav-link ${activeTab === tab ? 'active' : ''} ${activeTab !== 'opentowork' && !isScrolled && activeTab !== 'unete' ? 'transparent-mode' : ''}`}
-                  onClick={() => {
-                    setActiveTab(tab);
-                    setViewingEventDetail(false);
-                    setSelectedArticle(null);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      setActiveTab(tab);
+                      setViewingEventDetail(false);
+                      setSelectedArticle(null);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
                   }}
                   style={activeTab === 'opentowork' ? {
                     color: activeTab === tab ? '#FFFFFF' : '#94A3B8',
@@ -963,18 +1134,22 @@ export function App() {
                   } : undefined}
                 >
                   {tab === 'inicio' ? 'Inicio' : tab === 'eventos' ? 'Eventos' : tab === 'opentowork' ? 'Open to Work' : tab === 'contenido' ? 'Contenidos' : 'Miembros'}
-                </button>
+                </a>
               ))}
             </nav>
 
             {/* HEADER CONTACT CTA (DESKTOP) */}
-            <button 
+            <a 
+              href="/unete"
               className="desktop-cta-btn"
-              onClick={() => {
-                setActiveTab('unete');
-                setSelectedArticle(null);
-                setViewingEventDetail(false);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+              onClick={(e) => {
+                if (isPlainLeftClick(e)) {
+                  e.preventDefault();
+                  setActiveTab('unete');
+                  setSelectedArticle(null);
+                  setViewingEventDetail(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
               }}
               style={{ 
                 fontSize: '0.85rem',
@@ -986,11 +1161,12 @@ export function App() {
                 border: 'none',
                 boxShadow: '0 4px 14px rgba(175, 29, 170, 0.35)',
                 cursor: 'pointer',
-                transition: 'all 0.25s ease'
+                transition: 'all 0.25s ease',
+                textDecoration: 'none'
               }}
             >
               Únete a WIC
-            </button>
+            </a>
 
             {/* TOGGLE HAMBURGUESA PARA DISPOSITIVOS MÓVILES */}
             <button 
@@ -1007,15 +1183,20 @@ export function App() {
           {isMobileMenuOpen && (
             <div className={`mobile-drawer-menu ${activeTab === 'opentowork' ? 'dark-bg' : (isScrolled ? 'white-bg' : '')}`} style={activeTab === 'opentowork' ? { backgroundColor: '#07060A', borderBottom: '1px solid rgba(255,255,255,0.1)' } : undefined}>
               {(['inicio', 'eventos', 'opentowork', 'contenido', 'miembros'] as const).map((tab) => (
-                <button
+                <a
                   key={tab}
+                  href={TAB_PATHS[tab]}
+                  aria-current={activeTab === tab ? 'page' : undefined}
                   className={`nav-link ${activeTab === tab ? 'active' : ''} ${activeTab !== 'opentowork' && !isScrolled && activeTab !== 'unete' ? 'transparent-mode' : ''}`}
-                  onClick={() => {
-                    setActiveTab(tab);
-                    setViewingEventDetail(false);
-                    setSelectedArticle(null);
-                    setIsMobileMenuOpen(false);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      setActiveTab(tab);
+                      setViewingEventDetail(false);
+                      setSelectedArticle(null);
+                      setIsMobileMenuOpen(false);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
                   }}
                   style={activeTab === 'opentowork' ? {
                     color: activeTab === tab ? '#FFFFFF' : '#94A3B8',
@@ -1026,21 +1207,25 @@ export function App() {
                   } : undefined}
                 >
                   {tab === 'inicio' ? 'Inicio' : tab === 'eventos' ? 'Eventos' : tab === 'opentowork' ? 'Open to Work' : tab === 'contenido' ? 'Contenidos' : 'Miembros'}
-                </button>
+                </a>
               ))}
-              <button 
+              <a 
+                href="/unete"
                 className="btn btn-fuchsia"
-                onClick={() => {
-                  setActiveTab('unete');
-                  setViewingEventDetail(false);
-                  setSelectedArticle(null);
-                  setIsMobileMenuOpen(false);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                onClick={(e) => {
+                  if (isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    setActiveTab('unete');
+                    setViewingEventDetail(false);
+                    setSelectedArticle(null);
+                    setIsMobileMenuOpen(false);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
                 }}
-                style={{ fontSize: '0.85rem', width: '100%', justifyContent: 'center', marginTop: '0.5rem' }}
+                style={{ fontSize: '0.85rem', width: '100%', justifyContent: 'center', marginTop: '0.5rem', textDecoration: 'none' }}
               >
                 Únete a WIC
-              </button>
+              </a>
             </div>
           )}
         </header>
@@ -8979,24 +9164,34 @@ export function App() {
                 <h4 style={{ color: '#FFFFFF', fontSize: '1.1rem', marginBottom: '1.25rem' }}>Navegación</h4>
                 <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.75rem', color: '#94A3B8', fontSize: '0.95rem' }}>
                   <li>
-                    <button onClick={() => { setActiveTab('inicio'); window.scrollTo({top:0, behavior:'smooth'}); }} style={{ background:'none', border:'none', color:'#94A3B8', padding:0 }}>
+                    <a href="/" onClick={(e) => { if (isPlainLeftClick(e)) { e.preventDefault(); setActiveTab('inicio'); setViewingEventDetail(false); setSelectedArticle(null); window.scrollTo({top:0, behavior:'smooth'}); } }} style={{ color:'#94A3B8', textDecoration:'none' }}>
                       Inicio
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => { setActiveTab('miembros'); window.scrollTo({top:0, behavior:'smooth'}); }} style={{ background:'none', border:'none', color:'#94A3B8', padding:0 }}>
+                    <a href="/miembros" onClick={(e) => { if (isPlainLeftClick(e)) { e.preventDefault(); setActiveTab('miembros'); setViewingEventDetail(false); setSelectedArticle(null); window.scrollTo({top:0, behavior:'smooth'}); } }} style={{ color:'#94A3B8', textDecoration:'none' }}>
                       Afiliadas Fundadoras
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => { setActiveTab('eventos'); window.scrollTo({top:0, behavior:'smooth'}); }} style={{ background:'none', border:'none', color:'#94A3B8', padding:0 }}>
+                    <a href="/eventos" onClick={(e) => { if (isPlainLeftClick(e)) { e.preventDefault(); setActiveTab('eventos'); setViewingEventDetail(false); setSelectedArticle(null); window.scrollTo({top:0, behavior:'smooth'}); } }} style={{ color:'#94A3B8', textDecoration:'none' }}>
                       Eventos Previos & Próximos
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => { setActiveTab('contenido'); window.scrollTo({top:0, behavior:'smooth'}); }} style={{ background:'none', border:'none', color:'#94A3B8', padding:0 }}>
+                    <a href="/contenido" onClick={(e) => { if (isPlainLeftClick(e)) { e.preventDefault(); setActiveTab('contenido'); setViewingEventDetail(false); setSelectedArticle(null); window.scrollTo({top:0, behavior:'smooth'}); } }} style={{ color:'#94A3B8', textDecoration:'none' }}>
                       Contenidos & Artículos
-                    </button>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/opentowork" onClick={(e) => { if (isPlainLeftClick(e)) { e.preventDefault(); setActiveTab('opentowork'); setViewingEventDetail(false); setSelectedArticle(null); window.scrollTo({top:0, behavior:'smooth'}); } }} style={{ color:'#94A3B8', textDecoration:'none' }}>
+                      Open to Work
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/unete" onClick={(e) => { if (isPlainLeftClick(e)) { e.preventDefault(); setActiveTab('unete'); setViewingEventDetail(false); setSelectedArticle(null); window.scrollTo({top:0, behavior:'smooth'}); } }} style={{ color:'#94A3B8', textDecoration:'none' }}>
+                      Únete a WIC
+                    </a>
                   </li>
                 </ul>
               </div>

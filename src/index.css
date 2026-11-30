@@ -83,6 +83,9 @@ input, textarea, select {
   border-radius: 9999px !important;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
+  text-decoration: none;
+  display: inline-block;
+  cursor: pointer;
 }
 
 .nav-link:hover {

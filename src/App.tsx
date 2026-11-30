@@ -2199,7 +2199,7 @@ export function App() {
                             </div>
 
                             <button
-                              onClick={() => alert('¡Inscripción enviada! Recibirás confirmación a tu correo.')}
+                              onClick={() => showAdminToast('¡Inscripción enviada!', 'Recibirás confirmación a tu correo electrónico.', 'success')}
                               style={{ width: '100%', background: 'linear-gradient(90deg, #af1daa, #eb54ff)', color: '#FFFFFF', border: 'none', padding: '0.9rem', fontWeight: '800', borderRadius: '8px', fontSize: '0.95rem', cursor: 'pointer', marginBottom: '1rem', letterSpacing: '0.5px' }}
                             >
                               INSCRIBIRSE AL EVENTO
@@ -2249,7 +2249,7 @@ export function App() {
                             </div>
 
                             <button
-                              onClick={() => alert('Descargando memorias técnicas del evento en PDF...')}
+                              onClick={() => showAdminToast('Descargando memorias', 'Preparando memorias técnicas del evento en PDF...', 'success')}
                               className="events-download-btn"
                               style={{ width: '100%', maxWidth: '100%', background: 'linear-gradient(90deg, #af1daa, #eb54ff)', color: '#FFFFFF', border: 'none', padding: '0.85rem 0.65rem', fontWeight: '800', borderRadius: '8px', fontSize: '0.88rem', cursor: 'pointer', marginBottom: '1rem', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', whiteSpace: 'normal', wordBreak: 'break-word', boxSizing: 'border-box' }}
                             >
@@ -2367,7 +2367,7 @@ export function App() {
                           ))}
                         </div>
                         <button
-                          onClick={() => alert('¡Inscripción lista!')}
+                          onClick={() => showAdminToast('¡Inscripción lista!', 'Tu registro para el evento ha sido confirmado.', 'success')}
                           style={{ background: 'linear-gradient(90deg,#af1daa,#eb54ff)', color: '#FFF', border: 'none', padding: '0.9rem 2.8rem', borderRadius: '9999px', fontWeight: '800', fontSize: '1rem', cursor: 'pointer', letterSpacing: '0.5px' }}
                         >
                           INSCRÍBETE AL EVENTO
@@ -2412,7 +2412,7 @@ export function App() {
                         Maximiza la visibilidad de tu empresa frente a los líderes de cumplimiento más influyentes de Colombia.
                       </p>
                       <button
-                        onClick={() => alert('Gracias por tu interés. Nos pondremos en contacto contigo pronto.')}
+                        onClick={() => showAdminToast('Solicitud recibida', 'Gracias por tu interés. Nos pondremos en contacto contigo pronto.', 'success')}
                         style={{ backgroundColor: '#FFFFFF', color: '#af1daa', border: 'none', padding: '0.85rem 2.5rem', borderRadius: '9999px', fontWeight: '800', fontSize: '0.95rem', cursor: 'pointer' }}
                       >
                         CONTACTAR AL ORGANIZADOR
@@ -2636,7 +2636,7 @@ export function App() {
                           Conecta tu marca directamente con quienes lideran la integridad corporativa en el país.
                         </p>
                         <button 
-                          onClick={() => alert('¡Gracias por tu interés en ser Auspiciador de WIC Colombia! Nos pondremos en contacto contigo a la brevedad.')}
+                          onClick={() => showAdminToast('¡Gracias por tu interés!', 'Nuestro equipo se pondrá en contacto contigo sobre auspicio en WIC Colombia.', 'success')}
                           style={{
                             backgroundColor: '#af1daa',
                             color: '#FFFFFF',
@@ -3257,7 +3257,7 @@ export function App() {
                       Postula a la red líder de miembros en Compliance y destaca tu perfil.
                     </p>
                     <button 
-                      onClick={() => alert('¡Gracias por tu interés en unirte a WIC Colombia! Nos pondremos en contacto contigo pronto.')}
+                      onClick={() => showAdminToast('¡Gracias por tu interés!', 'Nos pondremos en contacto contigo pronto para tu vinculación a WIC Colombia.', 'success')}
                       style={{
                         backgroundColor: '#af1daa',
                         color: '#FFFFFF',
@@ -3493,7 +3493,7 @@ export function App() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #F1F5F9', paddingTop: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                     <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                       <button 
-                        onClick={() => alert(`Iniciando contacto directo con ${selectedMember.name}`)}
+                        onClick={() => showAdminToast('Solicitud de contacto', `Iniciando contacto directo con ${selectedMember.name}.`, 'success')}
                         style={{ 
                           backgroundColor: '#af1daa', 
                           color: '#FFFFFF', 
@@ -3903,7 +3903,7 @@ export function App() {
                           className="share-btn"
                           onClick={() => {
                             navigator.clipboard.writeText(window.location.href);
-                            alert('¡Enlace copiado al portapapeles!');
+                            showAdminToast('¡Enlace copiado!', 'El enlace del artículo fue copiado al portapapeles.', 'success');
                           }}
                           style={{ backgroundColor: '#af1daa' }}
                           title="Copiar Enlace"
@@ -5375,7 +5375,7 @@ export function App() {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%' }}>
-                  <form onSubmit={(e) => { e.preventDefault(); alert('¡Gracias por tu interés! Nos contactaremos contigo a la brevedad.'); }} style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', width: '100%' }}>
+                  <form onSubmit={(e) => { e.preventDefault(); showAdminToast('¡Gracias por tu interés!', 'Nos contactaremos contigo a la brevedad.', 'success'); }} style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', width: '100%' }}>
                     <input 
                       type="email"
                       required
@@ -6882,7 +6882,7 @@ export function App() {
                   </button>
 
                   <button 
-                    onClick={() => alert('Soporte técnico disponible 24/7 para WIC Colombia (contacto: informes@wiccolombia.com)')}
+                    onClick={() => showAdminToast('Soporte técnico WIC Colombia', 'Atención disponible 24/7 en informes@wiccolombia.com', 'success')}
                     style={{ 
                       display: 'flex', 
                       alignItems: 'center', 
@@ -7002,7 +7002,6 @@ export function App() {
                               style={{
                                 backgroundColor: isConfirmingDelete ? '#FEF2F2' : 'transparent',
                                 borderBottom: isConfirmingDelete ? '1px solid #FECACA' : '1px solid #F1F5F9',
-                                boxShadow: isConfirmingDelete ? 'inset 4px 0 0 #DC2626' : 'none',
                                 transition: 'all 0.2s ease'
                               }}
                               onMouseEnter={(e) => { if (!isConfirmingDelete) e.currentTarget.style.backgroundColor = 'rgba(175, 29, 170, 0.02)'; }}
@@ -8080,7 +8079,6 @@ export function App() {
                               style={{
                                 backgroundColor: isConfirmingArtDelete ? '#FEF2F2' : 'transparent',
                                 borderBottom: isConfirmingArtDelete ? '1px solid #FECACA' : '1px solid #F1F5F9',
-                                boxShadow: isConfirmingArtDelete ? 'inset 4px 0 0 #DC2626' : 'none',
                                 transition: 'all 0.2s ease'
                               }}
                             >
@@ -8748,7 +8746,7 @@ export function App() {
                                       type="button"
                                       onClick={() => {
                                         if (editorBlocks.length <= 1) {
-                                          alert('El artículo debe tener al menos un bloque de contenido.');
+                                          showAdminToast('Bloque requerido', 'El artículo debe tener al menos un bloque de contenido.', 'error');
                                           return;
                                         }
                                         setEditorBlocks(prev => prev.filter((_, i) => i !== index));
@@ -9927,7 +9925,7 @@ export function App() {
                         </label>
                         <button
                           type="button"
-                          onClick={() => alert('Para restablecer sus credenciales directivas de WIC Colombia, por favor contacte al soporte institucional: informes@wiccolombia.com')}
+                          onClick={() => showAdminToast('Recuperación de credenciales', 'Contacta al soporte institucional en informes@wiccolombia.com', 'success')}
                           style={{ background: 'none', border: 'none', color: '#af1daa', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer', padding: 0 }}
                         >
                           ¿Olvidó su clave?

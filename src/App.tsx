@@ -365,9 +365,9 @@ const DEFAULT_ARTICLES: Article[] = [
     category: "Compliance",
     categories: ["Compliance", "Buen Gobierno Corporativo", "Gestión de Riesgos", "Ética e Integridad"],
     author: "Instituto Peruano de Compliance (IPC) & WIC Colombia",
-    authorPhoto: "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.jpg",
+    authorPhoto: "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp",
     role: "Alianza Estratégica & Aliado Institucional",
-    date: "15 de Diciembre, 2026",
+    date: "30 de Noviembre, 2026",
     readTime: "5 min de lectura",
     summary: "En muchas organizaciones, las funciones de Compliance y Gestión de Riesgos suelen incorporarse cuando una decisión ya fue tomada, un producto ya fue diseñado o un proyecto se encuentra próximo a implementarse. En ese escenario, su participación termina enfocándose en validar, observar o corregir, más que en contribuir estratégicamente a la decisión.",
     image: "/Fotos/Imagen para Inicio - 02.jpg",
@@ -537,6 +537,76 @@ function formatLastEditedEs(input?: string | Date | null): string {
     return `Hoy, ${timeStr}`;
   }
   return `${formatShortDateEs(d)}, ${timeStr}`;
+}
+
+type CoverFormat = 'horizontal' | 'vertical' | 'cuadrada';
+
+function parseImageMeta(
+  url?: string | null,
+  defaultPos: { x: number; y: number } = { x: 50, y: 50 },
+  defaultFmt: CoverFormat = 'horizontal'
+): { cleanUrl: string; x: number; y: number; format: CoverFormat; objectPosition: string } {
+  if (!url) {
+    return {
+      cleanUrl: '',
+      x: defaultPos.x,
+      y: defaultPos.y,
+      format: defaultFmt,
+      objectPosition: `${defaultPos.x}% ${defaultPos.y}%`,
+    };
+  }
+  if (url.startsWith('data:')) {
+    return {
+      cleanUrl: url,
+      x: defaultPos.x,
+      y: defaultPos.y,
+      format: defaultFmt,
+      objectPosition: `${defaultPos.x}% ${defaultPos.y}%`,
+    };
+  }
+  const hashIdx = url.indexOf('#');
+  if (hashIdx === -1) {
+    return {
+      cleanUrl: url,
+      x: defaultPos.x,
+      y: defaultPos.y,
+      format: defaultFmt,
+      objectPosition: `${defaultPos.x}% ${defaultPos.y}%`,
+    };
+  }
+  const cleanUrl = url.slice(0, hashIdx);
+  const params = new URLSearchParams(url.slice(hashIdx + 1));
+  let x = defaultPos.x;
+  let y = defaultPos.y;
+  const posParam = params.get('pos');
+  if (posParam) {
+    const [px, py] = posParam.split(',').map(Number);
+    if (!isNaN(px)) x = Math.max(0, Math.min(100, Math.round(px)));
+    if (!isNaN(py)) y = Math.max(0, Math.min(100, Math.round(py)));
+  }
+  const fmtParam = params.get('fmt');
+  const format: CoverFormat =
+    fmtParam === 'vertical' || fmtParam === 'cuadrada' || fmtParam === 'horizontal'
+      ? fmtParam
+      : defaultFmt;
+
+  return {
+    cleanUrl,
+    x,
+    y,
+    format,
+    objectPosition: `${x}% ${y}%`,
+  };
+}
+
+function buildImageUrlWithMeta(url: string, x: number, y: number, format?: CoverFormat): string {
+  if (!url || url.startsWith('data:')) return url;
+  const base = url.split('#')[0];
+  const rx = Math.max(0, Math.min(100, Math.round(x)));
+  const ry = Math.max(0, Math.min(100, Math.round(y)));
+  const parts = [`pos=${rx},${ry}`];
+  if (format) parts.push(`fmt=${format}`);
+  return `${base}#${parts.join('&')}`;
 }
 
 export function App() {
@@ -880,6 +950,34 @@ export function App() {
   const [editingArticle, setEditingArticle] = useState<Article | null>(null);
   const [articleCover, setArticleCover] = useState<string | null>(null);
   const [editorBlocks, setEditorBlocks] = useState<ArticleBlock[]>(() => getArticleBlocks(null));
+  const [editorStatus, setEditorStatus] = useState<string>('Publicado');
+  const [editorCategory, setEditorCategory] = useState<string>('Gestión de Riesgos');
+  const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState<boolean>(false);
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState<boolean>(false);
+  const [coverFormat, setCoverFormat] = useState<CoverFormat>('horizontal');
+  const [coverPos, setCoverPos] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
+  const [isDraggingCover, setIsDraggingCover] = useState<boolean>(false);
+  const [coverDragOrigin, setCoverDragOrigin] = useState<{ clientX: number; clientY: number; startX: number; startY: number } | null>(null);
+  const [memberPhotoPos, setMemberPhotoPos] = useState<{ x: number; y: number }>({ x: 50, y: 15 });
+  const [isDraggingMemberPhoto, setIsDraggingMemberPhoto] = useState<boolean>(false);
+  const [memberDragOrigin, setMemberDragOrigin] = useState<{ clientX: number; clientY: number; startX: number; startY: number } | null>(null);
+  const [adminPreviewOrigin, setAdminPreviewOrigin] = useState<'blog-editor' | 'blog-list' | 'members-list' | 'member-editor' | null>(null);
+  const [isPreviewUnsavedNew, setIsPreviewUnsavedNew] = useState<boolean>(false);
+
+  useEffect(() => {
+    setEditorStatus(editingArticle?.status || 'Publicado');
+    setEditorCategory(editingArticle?.category || 'Gestión de Riesgos');
+    const meta = parseImageMeta(editingArticle?.image, { x: 50, y: 50 }, 'horizontal');
+    setCoverFormat(meta.format);
+    setCoverPos({ x: meta.x, y: meta.y });
+    setIsStatusDropdownOpen(false);
+    setIsCategoryDropdownOpen(false);
+  }, [editingArticle?.id]);
+
+  useEffect(() => {
+    const mMeta = parseImageMeta(editingMember?.photo, { x: 50, y: 15 });
+    setMemberPhotoPos({ x: mMeta.x, y: mMeta.y });
+  }, [editingMember?.id]);
 
   // ── CUENTA REGRESIVA REAL hacia el evento (24 Nov 2026) ──
   const eventDate = new Date('2026-11-24T08:00:00');
@@ -1141,8 +1239,82 @@ export function App() {
 
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', paddingTop: (adminPreviewOrigin && activeTab !== 'login') ? '62px' : 0 }}>
       
+      {/* BARRA SUPERIOR GRUESA AMARILLA PARA SALIR DE LA VISTA PREVIA (INTRANET) */}
+      {adminPreviewOrigin && activeTab !== 'login' && (
+        <div
+          role="region"
+          aria-label="Modo vista previa"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            minHeight: '62px',
+            backgroundColor: '#FACC15',
+            borderBottom: '3px solid #CA8A04',
+            color: '#0A1128',
+            zIndex: 1200,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0.6rem 1.5rem',
+            gap: '1rem',
+            flexWrap: 'wrap',
+            boxShadow: '0 8px 28px rgba(10, 17, 40, 0.32)'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', fontWeight: '800', fontSize: '0.9rem', letterSpacing: '0.3px' }}>
+            <span style={{
+              backgroundColor: '#0A1128',
+              color: '#FACC15',
+              padding: '0.28rem 0.65rem',
+              borderRadius: '6px',
+              fontSize: '0.72rem',
+              fontWeight: '900',
+              letterSpacing: '1px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem'
+            }}>
+              <Eye size={14} /> VISTA PREVIA
+            </span>
+            <span>Estás visualizando cómo se verá esta publicación en el portal público.</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const targetSubTab = adminPreviewOrigin;
+              setAdminPreviewOrigin(null);
+              setSelectedArticle(null);
+              setActiveTab('login');
+              setAdminSubTab(targetSubTab);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            style={{
+              backgroundColor: '#0A1128',
+              color: '#FACC15',
+              border: '2px solid #0A1128',
+              borderRadius: '9999px',
+              padding: '0.55rem 1.4rem',
+              fontSize: '0.84rem',
+              fontWeight: '800',
+              letterSpacing: '0.5px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              boxShadow: '0 4px 14px rgba(10, 17, 40, 0.25)',
+              textTransform: 'uppercase'
+            }}
+          >
+            <ArrowLeft size={16} /> Salir de la vista previa
+          </button>
+        </div>
+      )}
+
       {/* UN SOLO NAVBAR COMPONENTE UNIFICADO PARA TODA LA WEB */}
       {/* TRANSPARENTE EN TOP (0px scroll) Y SE PONE BLANCO CON LOGO NORMAL AL ESCROLEAR */}
       {activeTab !== 'login' && (
@@ -1152,7 +1324,7 @@ export function App() {
             backgroundColor: activeTab === 'opentowork' ? (isScrolled ? 'rgba(7, 6, 10, 0.95)' : 'transparent') : ((isScrolled || activeTab === 'unete') ? '#FFFFFF' : 'transparent'), 
             borderBottom: activeTab === 'opentowork' ? (isScrolled ? '1px solid rgba(255, 255, 255, 0.1)' : 'none') : ((isScrolled || activeTab === 'unete') ? '1px solid #E2E8F0' : 'none'), 
             position: 'fixed', 
-            top: 0, 
+            top: adminPreviewOrigin ? '62px' : 0, 
             left: 0,
             right: 0,
             zIndex: 50,
@@ -2805,7 +2977,7 @@ export function App() {
                             alt={`Fotografía profesional de ${member.name} - WIC Colombia`}
                             loading="lazy"
                             decoding="async"
-                            style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', backgroundColor: '#CBD5E1' }}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: parseImageMeta(member.photo, { x: 50, y: 15 }).objectPosition, backgroundColor: '#CBD5E1' }}
                             onError={(e) => {
                               (e.target as HTMLImageElement).style.backgroundColor = '#CBD5E1';
                             }}
@@ -3183,6 +3355,7 @@ export function App() {
                     src={selectedMember.photo} 
                     alt={selectedMember.name}
                     className="member-modal-photo"
+                    style={{ objectPosition: parseImageMeta(selectedMember.photo, { x: 50, y: 15 }).objectPosition }}
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.backgroundColor = '#CBD5E1';
                     }}
@@ -3402,6 +3575,7 @@ export function App() {
                     width: '100%',
                     height: '100%',
                     objectFit: 'cover',
+                    objectPosition: parseImageMeta(selectedArticle.image).objectPosition,
                     filter: 'brightness(0.35)'
                   }}
                   onError={(e) => { (e.target as HTMLImageElement).style.backgroundColor='#CBD5E1'; }}
@@ -3496,6 +3670,35 @@ export function App() {
                   {/* COLUMNA IZQUIERDA: CONTENIDO COMPLETO DEL ARTÍCULO */}
                   <div style={{ backgroundColor: '#FFFFFF', padding: '2.5rem', borderRadius: '16px', border: '1px solid #F1F5F9', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
                     
+                    {/* PORTADA DESTACADA EN SU FORMATO Y ENCUADRE ELEGIDO (HORIZONTAL / VERTICAL / CUADRADA) */}
+                    {selectedArticle.image && (() => {
+                      const cMeta = parseImageMeta(selectedArticle.image, { x: 50, y: 50 }, 'horizontal');
+                      return (
+                        <div style={{
+                          width: '100%',
+                          maxWidth: cMeta.format === 'vertical' ? '400px' : cMeta.format === 'cuadrada' ? '440px' : '100%',
+                          aspectRatio: cMeta.format === 'vertical' ? '4 / 5' : cMeta.format === 'cuadrada' ? '1 / 1' : '16 / 9',
+                          margin: cMeta.format === 'horizontal' ? '0 0 2rem 0' : '0 auto 2rem auto',
+                          borderRadius: '12px',
+                          overflow: 'hidden',
+                          backgroundColor: '#F1F5F9',
+                          boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)'
+                        }}>
+                          <img
+                            src={selectedArticle.image}
+                            alt={selectedArticle.title}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              objectPosition: cMeta.objectPosition,
+                              display: 'block'
+                            }}
+                          />
+                        </div>
+                      );
+                    })()}
+
                     {/* RENDERIZADOR DINÁMICO DE BLOQUES MODULARES EN SU ORDEN EXACTO */}
                     {(() => {
                       const blocks = getArticleBlocks(selectedArticle);
@@ -4206,7 +4409,7 @@ export function App() {
                               <img 
                                 src={art.image || "/Fotos/Imagen para Inicio - Eventos 04.jpg"} 
                                 alt={art.title}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: parseImageMeta(art.image).objectPosition }}
                                 onError={(e) => { (e.target as HTMLImageElement).style.backgroundColor = '#CBD5E1'; }}
                               />
                             </div>
@@ -7018,6 +7221,7 @@ export function App() {
                                 finalPhoto = await uploadImageToServer(finalPhoto, 'socias');
                                 setMemberPhoto(finalPhoto);
                               }
+                              finalPhoto = buildImageUrlWithMeta(finalPhoto, memberPhotoPos.x, memberPhotoPos.y);
 
                               const isNewMember = !editingMember;
                               const nowIso = new Date().toISOString();
@@ -7170,22 +7374,86 @@ export function App() {
                         )}
                         
                         <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
-                          {/* FOTO CON BOTONES FLOTANTES SUPERPUESTOS EN LA ESQUINA (SOLO ICONOS, SIN TEXTO) */}
-                          <div style={{ 
-                            width: '140px', 
-                            height: '160px', 
-                            backgroundColor: '#F1F5F9', 
-                            borderRadius: '8px', 
-                            overflow: 'hidden',
-                            border: '1px solid #E2E8F0',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            position: 'relative',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
-                          }}>
+                          {/* FOTO CON ARRASTRE INTERACTIVO PARA ENCUADRE Y BOTONES FLOTANTES */}
+                          <div
+                            onPointerDown={(e) => {
+                              if (!memberPhoto) return;
+                              if ((e.target as HTMLElement).closest('label, button, input')) return;
+                              e.currentTarget.setPointerCapture(e.pointerId);
+                              setIsDraggingMemberPhoto(true);
+                              setMemberDragOrigin({
+                                clientX: e.clientX,
+                                clientY: e.clientY,
+                                startX: memberPhotoPos.x,
+                                startY: memberPhotoPos.y,
+                              });
+                            }}
+                            onPointerMove={(e) => {
+                              if (!isDraggingMemberPhoto || !memberDragOrigin) return;
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const dx = ((e.clientX - memberDragOrigin.clientX) / Math.max(rect.width, 1)) * 100;
+                              const dy = ((e.clientY - memberDragOrigin.clientY) / Math.max(rect.height, 1)) * 100;
+                              setMemberPhotoPos({
+                                x: Math.max(0, Math.min(100, Math.round(memberDragOrigin.startX - dx))),
+                                y: Math.max(0, Math.min(100, Math.round(memberDragOrigin.startY - dy))),
+                              });
+                            }}
+                            onPointerUp={() => {
+                              setIsDraggingMemberPhoto(false);
+                              setMemberDragOrigin(null);
+                            }}
+                            onPointerCancel={() => {
+                              setIsDraggingMemberPhoto(false);
+                              setMemberDragOrigin(null);
+                            }}
+                            style={{ 
+                              width: '140px', 
+                              height: '160px', 
+                              backgroundColor: '#F1F5F9', 
+                              borderRadius: '8px', 
+                              overflow: 'hidden',
+                              border: isDraggingMemberPhoto ? '2px solid #af1daa' : '1px solid #E2E8F0',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              position: 'relative',
+                              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                              cursor: memberPhoto ? (isDraggingMemberPhoto ? 'grabbing' : 'grab') : 'default',
+                              userSelect: 'none',
+                              touchAction: 'none'
+                            }}
+                          >
                             {memberPhoto ? (
-                              <img src={memberPhoto} alt="Foto Miembro" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              <>
+                                <img
+                                  src={memberPhoto}
+                                  alt="Foto Miembro"
+                                  draggable={false}
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    objectFit: 'cover',
+                                    objectPosition: `${memberPhotoPos.x}% ${memberPhotoPos.y}%`,
+                                    pointerEvents: 'none'
+                                  }}
+                                />
+                                <div style={{
+                                  position: 'absolute',
+                                  bottom: '6px',
+                                  left: '6px',
+                                  right: '6px',
+                                  backgroundColor: 'rgba(10, 17, 40, 0.68)',
+                                  color: '#FFFFFF',
+                                  fontSize: '0.62rem',
+                                  fontWeight: '700',
+                                  padding: '3px 6px',
+                                  borderRadius: '6px',
+                                  textAlign: 'center',
+                                  pointerEvents: 'none'
+                                }}>
+                                  ✥ Arrastra para mover
+                                </div>
+                              </>
                             ) : (
                               <div style={{ textAlign: 'center', color: '#94A3B8', padding: '0.5rem' }}>
                                 <Users size={36} style={{ margin: '0 auto 0.25rem' }} />
@@ -7702,8 +7970,13 @@ export function App() {
                         <div style={{ marginTop: '2rem' }}>
                           <button 
                             onClick={() => {
+                              setIsPreviewUnsavedNew(false);
                               setEditingArticle(null);
                               setArticleCover(null);
+                              setCoverFormat('horizontal');
+                              setCoverPos({ x: 50, y: 50 });
+                              setEditorStatus('Publicado');
+                              setEditorCategory('Gestión de Riesgos');
                               setEditorBlocks(getArticleBlocks(null));
                               setAdminSubTab('blog-editor');
                             }}
@@ -7749,8 +8022,13 @@ export function App() {
                       <button 
                         className="btn btn-fuchsia"
                         onClick={() => {
+                          setIsPreviewUnsavedNew(false);
                           setEditingArticle(null);
                           setArticleCover(null);
+                          setCoverFormat('horizontal');
+                          setCoverPos({ x: 50, y: 50 });
+                          setEditorStatus('Publicado');
+                          setEditorCategory('Gestión de Riesgos');
                           setEditorBlocks(getArticleBlocks(null));
                           setAdminSubTab('blog-editor');
                         }}
@@ -7915,12 +8193,14 @@ export function App() {
                                   <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
                                     <div style={{ display: 'inline-flex', gap: '0.75rem', color: '#64748B', cursor: 'pointer' }}>
                                       <span onClick={() => {
+                                        setIsPreviewUnsavedNew(false);
                                         setEditingArticle(art);
                                         setArticleCover(art.image || null);
                                         setEditorBlocks(getArticleBlocks(art));
                                         setAdminSubTab('blog-editor');
                                       }} title="Editar"><Edit2 size={16} /></span>
                                       <span onClick={() => {
+                                        setAdminPreviewOrigin('blog-list');
                                         setSelectedArticle(art);
                                         setActiveTab('contenido');
                                         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -7993,21 +8273,98 @@ export function App() {
                           />
                         </div>
 
-                        {/* SUBIDA DE IMAGEN DESTACADA INTERACTIVA */}
+                        {/* SELECTOR DE 3 TIPOS DE PORTADA (HORIZONTAL / VERTICAL / CUADRADA) + ENCUADRE POR ARRASTRE */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.65rem' }}>
+                          <span style={{ fontSize: '0.73rem', fontWeight: '800', color: '#475569', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                            Formato de Portada
+                          </span>
+                          <div style={{ display: 'inline-flex', backgroundColor: '#F1F5F9', padding: '0.25rem', borderRadius: '10px', gap: '0.25rem', border: '1px solid #E2E8F0' }}>
+                            {([
+                              { id: 'horizontal' as CoverFormat, label: '▭ Horizontal' },
+                              { id: 'vertical' as CoverFormat, label: '▯ Vertical' },
+                              { id: 'cuadrada' as CoverFormat, label: '□ Cuadrada' },
+                            ]).map((fmtOpt) => {
+                              const active = coverFormat === fmtOpt.id;
+                              return (
+                                <button
+                                  key={fmtOpt.id}
+                                  type="button"
+                                  onClick={() => setCoverFormat(fmtOpt.id)}
+                                  style={{
+                                    padding: '0.38rem 0.85rem',
+                                    borderRadius: '7px',
+                                    border: 'none',
+                                    fontSize: '0.76rem',
+                                    fontWeight: '700',
+                                    cursor: 'pointer',
+                                    backgroundColor: active ? '#af1daa' : 'transparent',
+                                    color: active ? '#FFFFFF' : '#475569',
+                                    boxShadow: active ? '0 2px 8px rgba(175, 29, 170, 0.3)' : 'none',
+                                    transition: 'all 0.18s ease'
+                                  }}
+                                >
+                                  {fmtOpt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* SUBIDA DE IMAGEN DESTACADA INTERACTIVA CON MOVER / ENCUADRAR */}
                         <div 
                           style={{ 
-                            borderRadius: '8px', 
+                            borderRadius: '10px', 
                             overflow: 'hidden', 
                             marginBottom: '1.5rem', 
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                            boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
                             backgroundColor: '#FAF5FF',
                             minHeight: '200px',
+                            width: '100%',
+                            maxWidth: coverFormat === 'vertical' ? '380px' : coverFormat === 'cuadrada' ? '400px' : '100%',
+                            aspectRatio: (articleCover || editingArticle?.image)
+                              ? (coverFormat === 'vertical' ? '4 / 5' : coverFormat === 'cuadrada' ? '1 / 1' : '16 / 9')
+                              : undefined,
+                            marginLeft: coverFormat === 'horizontal' ? '0' : 'auto',
+                            marginRight: coverFormat === 'horizontal' ? '0' : 'auto',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            border: '2px dashed #af1daa',
+                            border: isDraggingCover ? '2px solid #af1daa' : '2px dashed #af1daa',
                             position: 'relative',
-                            cursor: 'pointer'
+                            cursor: (articleCover || editingArticle?.image) ? (isDraggingCover ? 'grabbing' : 'grab') : 'pointer',
+                            userSelect: 'none',
+                            touchAction: 'none',
+                            transition: 'max-width 0.25s ease'
+                          }}
+                          onPointerDown={(e) => {
+                            if (!(articleCover || editingArticle?.image)) return;
+                            if ((e.target as HTMLElement).closest('label, button, input')) return;
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                            setIsDraggingCover(true);
+                            setCoverDragOrigin({
+                              clientX: e.clientX,
+                              clientY: e.clientY,
+                              startX: coverPos.x,
+                              startY: coverPos.y,
+                            });
+                          }}
+                          onPointerMove={(e) => {
+                            if (!isDraggingCover || !coverDragOrigin) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const dx = ((e.clientX - coverDragOrigin.clientX) / Math.max(rect.width, 1)) * 100;
+                            const dy = ((e.clientY - coverDragOrigin.clientY) / Math.max(rect.height, 1)) * 100;
+                            setCoverPos({
+                              x: Math.max(0, Math.min(100, Math.round(coverDragOrigin.startX - dx))),
+                              y: Math.max(0, Math.min(100, Math.round(coverDragOrigin.startY - dy))),
+                            });
+                          }}
+                          onPointerUp={() => {
+                            setIsDraggingCover(false);
+                            setCoverDragOrigin(null);
+                          }}
+                          onPointerCancel={() => {
+                            setIsDraggingCover(false);
+                            setCoverDragOrigin(null);
                           }}
                           onClick={() => {
                             if (!articleCover && !editingArticle?.image) {
@@ -8026,28 +8383,78 @@ export function App() {
                                 try {
                                   const opt = await optimizeImageForWeb(file, { maxWidth: 1300, maxHeight: 1300, quality: 0.82 });
                                   setArticleCover(opt.base64);
+                                  setCoverPos({ x: 50, y: 50 });
                                   const serverUrl = await uploadImageToServer(opt.base64, 'articulos');
                                   setArticleCover(serverUrl);
                                 } catch (err) {
                                   console.error('Error al optimizar/subir portada:', err);
+                                  showAdminToast('Error al subir la portada', 'Verifica tu conexión e inténtalo de nuevo.', 'error');
                                 }
                               }
                             }}
                           />
                           {(articleCover || editingArticle?.image) ? (
-                            <div style={{ width: '100%', position: 'relative' }}>
+                            <div style={{ width: '100%', height: '100%', position: 'relative' }}>
                               <img 
                                 src={articleCover || editingArticle?.image} 
-                                alt="Portada Entrada" 
-                                style={{ width: '100%', height: '340px', objectFit: 'cover', display: 'block' }} 
+                                alt="Portada Entrada"
+                                draggable={false}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover',
+                                  objectPosition: `${coverPos.x}% ${coverPos.y}%`,
+                                  display: 'block',
+                                  pointerEvents: 'none'
+                                }} 
                               />
+                              {/* INDICADOR DE ARRASTRE Y BOTÓN CENTRAR */}
+                              <div style={{
+                                position: 'absolute',
+                                bottom: '12px',
+                                left: '12px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.5rem',
+                                backgroundColor: 'rgba(10, 17, 40, 0.72)',
+                                backdropFilter: 'blur(6px)',
+                                color: '#FFFFFF',
+                                padding: '5px 11px',
+                                borderRadius: '9999px',
+                                fontSize: '0.73rem',
+                                fontWeight: '700'
+                              }}>
+                                <span style={{ pointerEvents: 'none' }}>✥ Arrastra la foto para ajustar</span>
+                                {(coverPos.x !== 50 || coverPos.y !== 50) && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setCoverPos({ x: 50, y: 50 });
+                                    }}
+                                    style={{
+                                      backgroundColor: '#af1daa',
+                                      color: '#FFFFFF',
+                                      border: 'none',
+                                      borderRadius: '9999px',
+                                      padding: '2px 8px',
+                                      fontSize: '0.68rem',
+                                      fontWeight: '800',
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    Centrar
+                                  </button>
+                                )}
+                              </div>
+
                               <div style={{ 
                                 position: 'absolute', 
                                 top: '12px', 
                                 right: '12px', 
                                 display: 'flex', 
                                 gap: '8px', 
-                                backgroundColor: 'rgba(0,0,0,0.5)', 
+                                backgroundColor: 'rgba(0,0,0,0.55)', 
                                 backdropFilter: 'blur(4px)', 
                                 padding: '6px 10px', 
                                 borderRadius: '20px' 
@@ -8062,12 +8469,19 @@ export function App() {
                                     type="file" 
                                     accept="image/*" 
                                     style={{ display: 'none' }} 
-                                    onChange={(e) => {
+                                    onChange={async (e) => {
                                       const file = e.target.files?.[0];
                                       if (file) {
-                                        const reader = new FileReader();
-                                        reader.onload = (ev) => setArticleCover(ev.target?.result as string);
-                                        reader.readAsDataURL(file);
+                                        try {
+                                          const opt = await optimizeImageForWeb(file, { maxWidth: 1300, maxHeight: 1300, quality: 0.82 });
+                                          setArticleCover(opt.base64);
+                                          setCoverPos({ x: 50, y: 50 });
+                                          const serverUrl = await uploadImageToServer(opt.base64, 'articulos');
+                                          setArticleCover(serverUrl);
+                                        } catch (err) {
+                                          console.error('Error al cambiar portada:', err);
+                                          showAdminToast('Error al subir la imagen', 'Inténtalo nuevamente.', 'error');
+                                        }
                                       }
                                     }} 
                                   />
@@ -8092,7 +8506,7 @@ export function App() {
                             <div style={{ textAlign: 'center', color: '#af1daa', padding: '2.5rem' }}>
                               <Camera size={40} style={{ margin: '0 auto 0.6rem' }} />
                               <p style={{ fontWeight: '700', margin: '0 0 0.35rem', fontSize: '1rem' }}>Subir Imagen de Portada</p>
-                              <span style={{ color: '#94A3B8', fontSize: '0.85rem' }}>Haz clic o arrastra una imagen aquí (JPG, PNG)</span>
+                              <span style={{ color: '#94A3B8', fontSize: '0.85rem' }}>Haz clic aquí para elegir tu portada ({coverFormat})</span>
                             </div>
                           )}
                         </div>
@@ -8789,25 +9203,131 @@ export function App() {
                       {/* COLUMNA DERECHA: CONFIGURACIÓN, AUTOR & BOTONES DE PUBLICACIÓN (IDÉNTICO FOTO 1) */}
                       <div style={{ backgroundColor: '#FAF5FF', padding: '1.75rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
                         
-                        {/* ESTADO DE PUBLICACIÓN */}
-                        <div style={{ marginBottom: '1.75rem' }}>
+                        {/* ESTADO DE PUBLICACIÓN (DROPDOWN UX/UI PERSONALIZADO) */}
+                        <div style={{ marginBottom: '1.75rem', position: 'relative' }}>
                           <label style={{ display: 'block', color: '#1E1B4B', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.5px', marginBottom: '0.5rem' }}>
                             ESTADO DE PUBLICACIÓN
                           </label>
-                          <select 
-                            id="select-article-status"
-                            key={editingArticle ? editingArticle.status : 'status-sel'}
-                            defaultValue={editingArticle?.status || "Publicado"}
-                            style={{ width: '100%', padding: '0.65rem 0.85rem', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '0.9rem', backgroundColor: '#FFFFFF', color: '#1E1B4B', outline: 'none' }}
-                          >
-                            <option value="Publicado">Publicado Inmediatamente</option>
-                            <option value="Borrador">Borrador</option>
-                            <option value="Programado">Programado</option>
-                          </select>
+                          {(() => {
+                            const statusOptions = [
+                              { value: 'Publicado', label: 'Publicado Inmediatamente', desc: 'Visible en el portal público', dot: '#22C55E', bg: 'rgba(34, 197, 94, 0.12)' },
+                              { value: 'Borrador', label: 'Borrador', desc: 'Guardado privado en intranet', dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.14)' },
+                              { value: 'Programado', label: 'Programado', desc: 'Listo para lanzamiento', dot: '#af1daa', bg: 'rgba(175, 29, 170, 0.12)' },
+                            ];
+                            const currentOpt = statusOptions.find(o => o.value === editorStatus) || statusOptions[0];
+                            return (
+                              <div style={{ position: 'relative' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsStatusDropdownOpen(prev => !prev);
+                                    setIsCategoryDropdownOpen(false);
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '0.72rem 0.9rem',
+                                    border: isStatusDropdownOpen ? '1.5px solid #af1daa' : '1px solid #CBD5E1',
+                                    borderRadius: '10px',
+                                    backgroundColor: '#FFFFFF',
+                                    color: '#1E1B4B',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '0.6rem',
+                                    cursor: 'pointer',
+                                    boxShadow: isStatusDropdownOpen ? '0 0 0 3px rgba(175, 29, 170, 0.12)' : '0 2px 6px rgba(15, 23, 42, 0.04)',
+                                    transition: 'all 0.2s ease'
+                                  }}
+                                >
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.86rem', fontWeight: '700', color: '#1E1B4B' }}>
+                                    <span style={{
+                                      width: '10px',
+                                      height: '10px',
+                                      borderRadius: '50%',
+                                      backgroundColor: currentOpt.dot,
+                                      boxShadow: `0 0 0 3px ${currentOpt.bg}`,
+                                      flexShrink: 0
+                                    }} />
+                                    {currentOpt.label}
+                                  </span>
+                                  <ChevronDown
+                                    size={17}
+                                    style={{
+                                      color: '#af1daa',
+                                      transform: isStatusDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                                      transition: 'transform 0.2s ease',
+                                      flexShrink: 0
+                                    }}
+                                  />
+                                </button>
+
+                                {isStatusDropdownOpen && (
+                                  <div style={{
+                                    position: 'absolute',
+                                    top: 'calc(100% + 6px)',
+                                    left: 0,
+                                    right: 0,
+                                    backgroundColor: '#FFFFFF',
+                                    borderRadius: '12px',
+                                    border: '1px solid #E2E8F0',
+                                    boxShadow: '0 16px 36px rgba(15, 23, 42, 0.14)',
+                                    padding: '0.4rem',
+                                    zIndex: 60,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '0.2rem'
+                                  }}>
+                                    {statusOptions.map((opt) => {
+                                      const selected = editorStatus === opt.value;
+                                      return (
+                                        <button
+                                          key={opt.value}
+                                          type="button"
+                                          onClick={() => {
+                                            setEditorStatus(opt.value);
+                                            setIsStatusDropdownOpen(false);
+                                          }}
+                                          style={{
+                                            width: '100%',
+                                            textAlign: 'left',
+                                            padding: '0.6rem 0.75rem',
+                                            borderRadius: '8px',
+                                            border: 'none',
+                                            backgroundColor: selected ? '#FAF5FF' : 'transparent',
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: '0.5rem',
+                                            transition: 'background-color 0.15s ease'
+                                          }}
+                                          onMouseEnter={(e) => { if (!selected) e.currentTarget.style.backgroundColor = '#F8FAFC'; }}
+                                          onMouseLeave={(e) => { if (!selected) e.currentTarget.style.backgroundColor = 'transparent'; }}
+                                        >
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                            <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: opt.dot, flexShrink: 0 }} />
+                                            <div>
+                                              <div style={{ fontSize: '0.83rem', fontWeight: selected ? '800' : '600', color: selected ? '#af1daa' : '#1E1B4B', lineHeight: 1.25 }}>
+                                                {opt.label}
+                                              </div>
+                                              <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: '500', marginTop: '2px' }}>
+                                                {opt.desc}
+                                              </div>
+                                            </div>
+                                          </div>
+                                          {selected && <CheckCircle2 size={16} style={{ color: '#af1daa', flexShrink: 0 }} />}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
 
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.75rem', color: '#334155', fontSize: '0.85rem', fontWeight: '600' }}>
                             <Calendar size={16} style={{ color: '#af1daa' }} />
-                            <span>{editingArticle?.date || formatLongDateEs()}</span>
+                            <span>{(!editingArticle?.date || editingArticle.date === '15 de Diciembre, 2026') ? formatLongDateEs() : editingArticle.date}</span>
                           </div>
                         </div>
 
@@ -8842,29 +9362,113 @@ export function App() {
                           </div>
                         </div>
 
-                        {/* ETIQUETAS / CATEGORÍA CONECTADAS AL CATÁLOGO PÚBLICO */}
-                        <div style={{ marginBottom: '2rem', borderTop: '1px solid #E2E8F0', paddingTop: '1.25rem' }}>
+                        {/* ETIQUETAS / CATEGORÍA CONECTADAS AL CATÁLOGO PÚBLICO (DROPDOWN PERSONALIZADO) */}
+                        <div style={{ marginBottom: '2rem', borderTop: '1px solid #E2E8F0', paddingTop: '1.25rem', position: 'relative' }}>
                           <label style={{ display: 'block', color: '#1E1B4B', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.5px', marginBottom: '0.75rem' }}>
                             ETIQUETAS / CATEGORÍA
                           </label>
 
-                          <select 
-                            id="select-article-category" 
-                            key={editingArticle ? editingArticle.category : 'cat-sel'}
-                            defaultValue={editingArticle?.category || "Gestión de Riesgos"}
-                            style={{ width: '100%', padding: '0.65rem 0.85rem', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '0.85rem', backgroundColor: '#FFFFFF', color: '#1E1B4B', marginBottom: '1rem', outline: 'none' }}
-                          >
-                            <option value="Gestión de Riesgos">Gestión de Riesgos</option>
-                            <option value="Compliance">Compliance</option>
-                            <option value="Buen Gobierno Corporativo">Buen Gobierno Corporativo</option>
-                            <option value="ESG">ESG</option>
-                            <option value="Anti-Corrupción">Anti-Corrupción</option>
-                            <option value="SAGRILAFT & PTEE">SAGRILAFT & PTEE</option>
-                            <option value="Ética e Integridad">Ética e Integridad</option>
-                            <option value="Compliance Penal">Compliance Penal</option>
-                            <option value="Tax Compliance">Tax Compliance</option>
-                            <option value="Protección de Datos">Protección de Datos</option>
-                          </select>
+                          <div style={{ position: 'relative', marginBottom: '1rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsCategoryDropdownOpen(prev => !prev);
+                                setIsStatusDropdownOpen(false);
+                              }}
+                              style={{
+                                width: '100%',
+                                padding: '0.7rem 0.9rem',
+                                border: isCategoryDropdownOpen ? '1.5px solid #af1daa' : '1px solid #CBD5E1',
+                                borderRadius: '10px',
+                                backgroundColor: '#FFFFFF',
+                                color: '#1E1B4B',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '0.5rem',
+                                cursor: 'pointer',
+                                boxShadow: isCategoryDropdownOpen ? '0 0 0 3px rgba(175, 29, 170, 0.12)' : '0 2px 6px rgba(15, 23, 42, 0.04)',
+                                transition: 'all 0.2s ease'
+                              }}
+                            >
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: '700', color: '#1E1B4B' }}>
+                                <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#af1daa', flexShrink: 0 }} />
+                                {editorCategory}
+                              </span>
+                              <ChevronDown
+                                size={17}
+                                style={{
+                                  color: '#af1daa',
+                                  transform: isCategoryDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                                  transition: 'transform 0.2s ease',
+                                  flexShrink: 0
+                                }}
+                              />
+                            </button>
+
+                            {isCategoryDropdownOpen && (
+                              <div style={{
+                                position: 'absolute',
+                                top: 'calc(100% + 6px)',
+                                left: 0,
+                                right: 0,
+                                maxHeight: '240px',
+                                overflowY: 'auto',
+                                backgroundColor: '#FFFFFF',
+                                borderRadius: '12px',
+                                border: '1px solid #E2E8F0',
+                                boxShadow: '0 16px 36px rgba(15, 23, 42, 0.14)',
+                                padding: '0.35rem',
+                                zIndex: 60
+                              }}>
+                                {[
+                                  'Gestión de Riesgos',
+                                  'Compliance',
+                                  'Buen Gobierno Corporativo',
+                                  'ESG',
+                                  'Anti-Corrupción',
+                                  'SAGRILAFT & PTEE',
+                                  'Ética e Integridad',
+                                  'Compliance Penal',
+                                  'Tax Compliance',
+                                  'Protección de Datos'
+                                ].map((catName) => {
+                                  const selected = editorCategory === catName;
+                                  return (
+                                    <button
+                                      key={catName}
+                                      type="button"
+                                      onClick={() => {
+                                        setEditorCategory(catName);
+                                        setIsCategoryDropdownOpen(false);
+                                      }}
+                                      style={{
+                                        width: '100%',
+                                        textAlign: 'left',
+                                        padding: '0.55rem 0.75rem',
+                                        borderRadius: '8px',
+                                        border: 'none',
+                                        backgroundColor: selected ? '#FAF5FF' : 'transparent',
+                                        color: selected ? '#af1daa' : '#334155',
+                                        fontWeight: selected ? '700' : '600',
+                                        fontSize: '0.83rem',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: '0.5rem'
+                                      }}
+                                      onMouseEnter={(e) => { if (!selected) e.currentTarget.style.backgroundColor = '#F8FAFC'; }}
+                                      onMouseLeave={(e) => { if (!selected) e.currentTarget.style.backgroundColor = 'transparent'; }}
+                                    >
+                                      <span>{catName}</span>
+                                      {selected && <CheckCircle2 size={15} style={{ color: '#af1daa', flexShrink: 0 }} />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
                         </div>
 
                         {/* BOTONES DE ACCIÓN FUNCIONALES */}
@@ -8875,13 +9479,13 @@ export function App() {
                               const titleVal = (document.getElementById('input-article-title') as HTMLInputElement)?.value?.trim();
                               const authorVal = (document.getElementById('input-article-author') as HTMLInputElement)?.value?.trim();
                               const roleVal = (document.getElementById('input-article-role') as HTMLInputElement)?.value?.trim();
-                              const catVal = (document.getElementById('select-article-category') as HTMLSelectElement)?.value || 'Gestión de Riesgos';
-                              const statusVal = (document.getElementById('select-article-status') as HTMLSelectElement)?.value || 'Publicado';
+                              const catVal = editorCategory || 'Gestión de Riesgos';
+                              const statusVal = editorStatus || 'Publicado';
 
                               const newTitle = titleVal || (editingArticle ? editingArticle.title : "NUEVA PUBLICACIÓN");
                               const newAuthor = authorVal || (editingArticle ? editingArticle.author : "WIC COLOMBIA");
                               const newRole = roleVal || (editingArticle ? editingArticle.role : "ESPECIALISTA EN COMPLIANCE");
-                              let newImg = articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.jpg";
+                              let newImg = articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.webp";
 
                               const firstP = editorBlocks.find(b => b.type === 'paragraph')?.text || '';
                               const firstQuote = editorBlocks.find(b => b.type === 'quote')?.text || '';
@@ -8896,17 +9500,22 @@ export function App() {
                                   newImg = await uploadImageToServer(newImg, 'articulos');
                                   setArticleCover(newImg);
                                 }
+                                newImg = buildImageUrlWithMeta(newImg, coverPos.x, coverPos.y, coverFormat);
 
-                                const isNewArt = !editingArticle;
+                                const isNewArt = !editingArticle || isPreviewUnsavedNew || editingArticle.id === 'preview-current';
+                                const validDate = (!editingArticle?.date || editingArticle.date === '15 de Diciembre, 2026' || editingArticle.date === 'Hoy')
+                                  ? formatLongDateEs()
+                                  : editingArticle.date;
+
                                 const articlePayload: Article = {
-                                  id: editingArticle?.id || `new-${Date.now()}`,
+                                  id: isNewArt ? `new-${Date.now()}` : editingArticle!.id,
                                   title: newTitle,
                                   category: catVal,
                                   categories: [catVal],
                                   author: newAuthor,
                                   authorPhoto: editingArticle?.authorPhoto || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp",
                                   role: newRole,
-                                  date: editingArticle?.date || formatLongDateEs(),
+                                  date: validDate,
                                   readTime: "4 min de lectura",
                                   summary: summaryVal,
                                   image: newImg,
@@ -8922,9 +9531,10 @@ export function App() {
                                   paragraph3: thirdP
                                 };
 
-                                await saveArticulo({ ...articlePayload, db_id: (editingArticle as any)?.db_id, slug: (editingArticle as any)?.slug }, { isNew: isNewArt });
+                                await saveArticulo({ ...articlePayload, db_id: isNewArt ? undefined : (editingArticle as any)?.db_id, slug: isNewArt ? undefined : (editingArticle as any)?.slug }, { isNew: isNewArt });
                                 const freshArts = await getArticulos(true);
                                 if (freshArts.length > 0) setArticlesList(freshArts);
+                                setIsPreviewUnsavedNew(false);
 
                                 showAdminToast(
                                   statusVal === 'Borrador' ? '¡Borrador guardado exitosamente!' : '¡Artículo publicado exitosamente!',
@@ -8960,12 +9570,12 @@ export function App() {
                               const titleVal = (document.getElementById('input-article-title') as HTMLInputElement)?.value?.trim();
                               const authorVal = (document.getElementById('input-article-author') as HTMLInputElement)?.value?.trim();
                               const roleVal = (document.getElementById('input-article-role') as HTMLInputElement)?.value?.trim();
-                              const catVal = (document.getElementById('select-article-category') as HTMLSelectElement)?.value || 'Gestión de Riesgos';
+                              const catVal = editorCategory || 'Gestión de Riesgos';
 
                               const newTitle = titleVal || (editingArticle ? editingArticle.title : "BORRADOR DE PUBLICACIÓN");
                               const newAuthor = authorVal || (editingArticle ? editingArticle.author : "WIC COLOMBIA");
                               const newRole = roleVal || (editingArticle ? editingArticle.role : "ESPECIALISTA EN COMPLIANCE");
-                              let newImg = articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.jpg";
+                              let newImg = articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.webp";
 
                               const firstP = editorBlocks.find(b => b.type === 'paragraph')?.text || '';
                               const firstQuote = editorBlocks.find(b => b.type === 'quote')?.text || '';
@@ -8980,17 +9590,22 @@ export function App() {
                                   newImg = await uploadImageToServer(newImg, 'articulos');
                                   setArticleCover(newImg);
                                 }
+                                newImg = buildImageUrlWithMeta(newImg, coverPos.x, coverPos.y, coverFormat);
 
-                                const isNewArt = !editingArticle;
+                                const isNewArt = !editingArticle || isPreviewUnsavedNew || editingArticle.id === 'preview-current';
+                                const validDate = (!editingArticle?.date || editingArticle.date === '15 de Diciembre, 2026' || editingArticle.date === 'Hoy')
+                                  ? formatLongDateEs()
+                                  : editingArticle.date;
+
                                 const draftPayload: Article = {
-                                  id: editingArticle?.id || `draft-${Date.now()}`,
+                                  id: isNewArt ? `draft-${Date.now()}` : editingArticle!.id,
                                   title: newTitle,
                                   category: catVal,
                                   categories: [catVal],
                                   author: newAuthor,
                                   authorPhoto: editingArticle?.authorPhoto || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp",
                                   role: newRole,
-                                  date: editingArticle?.date || formatLongDateEs(),
+                                  date: validDate,
                                   readTime: "4 min de lectura",
                                   summary: summaryVal,
                                   image: newImg,
@@ -9006,9 +9621,10 @@ export function App() {
                                   paragraph3: thirdP
                                 };
 
-                                await saveArticulo({ ...draftPayload, db_id: (editingArticle as any)?.db_id, slug: (editingArticle as any)?.slug }, { isNew: isNewArt });
+                                await saveArticulo({ ...draftPayload, db_id: isNewArt ? undefined : (editingArticle as any)?.db_id, slug: isNewArt ? undefined : (editingArticle as any)?.slug }, { isNew: isNewArt });
                                 const freshArts = await getArticulos(true);
                                 if (freshArts.length > 0) setArticlesList(freshArts);
+                                setIsPreviewUnsavedNew(false);
 
                                 showAdminToast('¡Borrador guardado exitosamente!', `"${newTitle}" quedó almacenado en la base de datos.`, 'success');
                                 setAdminSubTab('blog-list');
@@ -9042,7 +9658,7 @@ export function App() {
                               const titleVal = (document.getElementById('input-article-title') as HTMLInputElement)?.value?.trim() || editingArticle?.title || "Vista Previa de Entrada";
                               const authorVal = (document.getElementById('input-article-author') as HTMLInputElement)?.value?.trim() || editingArticle?.author || "WIC COLOMBIA";
                               const roleVal = (document.getElementById('input-article-role') as HTMLInputElement)?.value?.trim() || editingArticle?.role || "Líder de Cumplimiento";
-                              const catVal = (document.getElementById('select-article-category') as HTMLSelectElement)?.value || editingArticle?.category || "Gestión de Riesgos";
+                              const catVal = editorCategory || editingArticle?.category || "Gestión de Riesgos";
 
                               const firstP = editorBlocks.find(b => b.type === 'paragraph')?.text || '';
                               const firstQuote = editorBlocks.find(b => b.type === 'quote')?.text || '';
@@ -9050,19 +9666,26 @@ export function App() {
                               const firstCards = editorBlocks.find(b => b.type === 'cards');
                               const thirdP = editorBlocks.filter(b => b.type === 'paragraph')[2]?.text || '';
 
+                              const rawCover = articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.webp";
+                              const framedCover = buildImageUrlWithMeta(rawCover, coverPos.x, coverPos.y, coverFormat);
+                              const validDate = (!editingArticle?.date || editingArticle.date === '15 de Diciembre, 2026')
+                                ? formatLongDateEs()
+                                : editingArticle.date;
+
                               const previewArt: Article = {
+                                ...(editingArticle || {}),
                                 id: editingArticle?.id || 'preview-current',
                                 title: titleVal,
                                 category: catVal,
                                 categories: [catVal],
                                 author: authorVal,
-                                authorPhoto: editingArticle?.authorPhoto || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.jpg",
+                                authorPhoto: editingArticle?.authorPhoto || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp",
                                 role: roleVal,
-                                date: editingArticle?.date || "Hoy",
+                                date: validDate,
                                 readTime: "4 min de lectura",
                                 summary: firstP.slice(0, 180) + "...",
-                                image: articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.jpg",
-                                status: "Publicado",
+                                image: framedCover,
+                                status: editorStatus || "Publicado",
                                 blocks: editorBlocks,
                                 content: firstP,
                                 quote: firstQuote,
@@ -9074,6 +9697,11 @@ export function App() {
                                 paragraph3: thirdP
                               };
 
+                              if (!editingArticle) {
+                                setIsPreviewUnsavedNew(true);
+                              }
+                              setEditingArticle(previewArt);
+                              setAdminPreviewOrigin('blog-editor');
                               setSelectedArticle(previewArt);
                               setActiveTab('contenido');
                               window.scrollTo({ top: 0, behavior: 'smooth' });

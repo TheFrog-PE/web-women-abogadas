@@ -208,8 +208,11 @@ export async function deleteSocia(idOrSlug: string | number): Promise<void> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function normalizeArticleFromApi(a: any): any {
+  const rawDate = a.date || '';
+  const safeDate = rawDate === '15 de Diciembre, 2026' ? '30 de Noviembre, 2026' : rawDate;
   return {
     ...a,
+    date: safeDate,
     role: a.role || a.authorRole || 'Comité Técnico',
     summary: a.summary || a.snippet || '',
     content: a.content || a.intro || '',

@@ -6958,25 +6958,32 @@ export function App() {
                       </button>
                     </div>
 
-                    {/* TARJETAS DE MÉTRICAS COMPONENTES MIEMBROS */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem', backgroundColor: '#FFFFFF', padding: '1.5rem 1.75rem', borderRadius: '12px', border: '1px solid rgba(175, 29, 170, 0.12)', boxShadow: '0 4px 16px rgba(175, 29, 170, 0.04)' }}>
-                      <div style={{ paddingRight: '1rem', borderRight: '1px solid #E2E8F0' }}>
-                        <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>TOTAL MIEMBROS</span>
-                        <h2 style={{ fontSize: '2.2rem', color: '#af1daa', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{membersList.length}</h2>
-                      </div>
-                      <div style={{ paddingRight: '1rem', borderRight: '1px solid #E2E8F0', paddingLeft: '0.5rem' }}>
-                        <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>FUNDADORAS ACTIVAS</span>
-                        <h2 style={{ fontSize: '2.2rem', color: '#1E1B4B', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{membersList.filter(m => m.isFoundingMember).length}</h2>
-                      </div>
-                      <div style={{ paddingRight: '1rem', borderRight: '1px solid #E2E8F0', paddingLeft: '0.5rem' }}>
-                        <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>ESTADO DE PERFILES</span>
-                        <h2 style={{ fontSize: '2.2rem', color: '#15803D', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>100%</h2>
-                      </div>
-                      <div style={{ paddingLeft: '0.5rem' }}>
-                        <span style={{ color: '#af1daa', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>CONSULTAS DE PERFIL</span>
-                        <h2 style={{ fontSize: '2.2rem', color: '#af1daa', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>1.8k</h2>
-                      </div>
-                    </div>
+                    {/* TARJETAS DE MÉTRICAS COMPONENTES MIEMBROS (100% REALES) */}
+                    {(() => {
+                      const completeCount = membersList.filter(m => Boolean(m.name && m.role && m.photo && m.complianceExperience && m.linkedin)).length;
+                      const completePct = membersList.length > 0 ? Math.round((completeCount / membersList.length) * 100) : 0;
+                      const activeAreasCount = new Set(membersList.flatMap(m => m.tags || []).filter(Boolean)).size;
+                      return (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem', backgroundColor: '#FFFFFF', padding: '1.5rem 1.75rem', borderRadius: '12px', border: '1px solid rgba(175, 29, 170, 0.12)', boxShadow: '0 4px 16px rgba(175, 29, 170, 0.04)' }}>
+                          <div style={{ paddingRight: '1rem', borderRight: '1px solid #E2E8F0' }}>
+                            <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>TOTAL MIEMBROS</span>
+                            <h2 style={{ fontSize: '2.2rem', color: '#af1daa', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{membersList.length}</h2>
+                          </div>
+                          <div style={{ paddingRight: '1rem', borderRight: '1px solid #E2E8F0', paddingLeft: '0.5rem' }}>
+                            <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>FUNDADORAS ACTIVAS</span>
+                            <h2 style={{ fontSize: '2.2rem', color: '#1E1B4B', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{membersList.filter(m => m.isFoundingMember).length}</h2>
+                          </div>
+                          <div style={{ paddingRight: '1rem', borderRight: '1px solid #E2E8F0', paddingLeft: '0.5rem' }}>
+                            <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>PERFILES COMPLETOS</span>
+                            <h2 style={{ fontSize: '2.2rem', color: '#15803D', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{completePct}%</h2>
+                          </div>
+                          <div style={{ paddingLeft: '0.5rem' }}>
+                            <span style={{ color: '#af1daa', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>ESPECIALIDADES ACTIVAS</span>
+                            <h2 style={{ fontSize: '2.2rem', color: '#af1daa', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{activeAreasCount}</h2>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* TABLA DE MIEMBROS */}
                     <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid rgba(175, 29, 170, 0.12)', overflow: 'hidden', boxShadow: '0 4px 16px rgba(175, 29, 170, 0.04)' }}>
@@ -7884,7 +7891,11 @@ export function App() {
                         </h2>
                         <div style={{ color: '#15803D', fontSize: '0.8rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                           <TrendingUp size={15} />
-                          <span>100% de perfiles validados</span>
+                          <span>
+                            {membersList.length > 0
+                              ? Math.round((membersList.filter(m => Boolean(m.name && m.role && m.photo && m.complianceExperience && m.linkedin)).length / membersList.length) * 100)
+                              : 0}% de perfiles completos
+                          </span>
                         </div>
                       </div>
 
@@ -7898,7 +7909,7 @@ export function App() {
                         </h2>
                         <div style={{ color: '#af1daa', fontSize: '0.8rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                           <FileText size={15} />
-                          <span>Artículos y análisis técnicos</span>
+                          <span>{articlesList.filter(a => a.status !== 'Borrador').length} publicados · {articlesList.filter(a => a.status === 'Borrador').length} en borrador</span>
                         </div>
                       </div>
 
@@ -8049,8 +8060,10 @@ export function App() {
                         <h2 style={{ fontSize: '2.2rem', color: '#1E1B4B', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{articlesList.filter(a => a.status === 'Borrador').length}</h2>
                       </div>
                       <div style={{ paddingLeft: '0.5rem' }}>
-                        <span style={{ color: '#af1daa', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>LECTURAS TOTALES</span>
-                        <h2 style={{ fontSize: '2.2rem', color: '#af1daa', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>12.5k</h2>
+                        <span style={{ color: '#af1daa', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>CATEGORÍAS ACTIVAS</span>
+                        <h2 style={{ fontSize: '2.2rem', color: '#af1daa', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>
+                          {new Set(articlesList.map(a => a.category).filter(Boolean)).size}
+                        </h2>
                       </div>
                     </div>
 
@@ -8212,15 +8225,11 @@ export function App() {
                         </tbody>
                       </table>
 
-                      {/* PAGINACIÓN INFERIOR DE TABLA */}
+                      {/* PAGINACIÓN INFERIOR DE TABLA (100% REAL) */}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderTop: '1px solid #F1F5F9', color: '#94A3B8', fontSize: '0.75rem' }}>
-                        <span>SHOWING 1-{articlesList.length} OF 124 ARTICLES</span>
+                        <span>MOSTRANDO {articlesList.length} DE {articlesList.length} ARTÍCULOS</span>
                         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', color: '#af1daa', fontWeight: '700' }}>
-                          <span style={{ color: '#94A3B8', cursor: 'pointer' }}>PREVIOUS</span>
                           <span style={{ color: '#af1daa', textDecoration: 'underline' }}>01</span>
-                          <span style={{ color: '#94A3B8' }}>02</span>
-                          <span style={{ color: '#94A3B8' }}>03</span>
-                          <span style={{ color: '#af1daa', cursor: 'pointer' }}>NEXT</span>
                         </div>
                       </div>
                     </div>

@@ -614,7 +614,7 @@ Todos los bloques de código presentados a continuación han sido rigurosamente 
           "image": "https://web-women-abogadas.vercel.app/Fotos/Imagen%20para%20Inicio%20-%2001.webp",
           "description": "Comunidad oficial y red profesional de mujeres abogadas y especialistas dedicadas a promover la ética empresarial, la gestión de riesgos normativos (SAGRILAFT, SARLAFT, PTEE) y el buen gobierno corporativo en Colombia.",
           "telephone": "+57-310-217-3249",
-          "email": "wiccolombia@outlook.com",
+          "email": "informes@wiccolombia.com",
           "address": {
             "@type": "PostalAddress",
             "addressLocality": "Bogotá",
@@ -626,7 +626,7 @@ Todos los bloques de código presentados a continuación han sido rigurosamente 
               "@type": "ContactPoint",
               "telephone": "+57-310-217-3249",
               "contactType": "general inquiries",
-              "email": "wiccolombia@outlook.com",
+              "email": "informes@wiccolombia.com",
               "areaServed": "CO",
               "availableLanguage": ["es"]
             }
@@ -752,7 +752,7 @@ Todos los bloques de código presentados a continuación han sido rigurosamente 
       </nav>
       <section>
         <h2>Contacto Institucional</h2>
-        <p>Sede: Bogotá D.C., Colombia | Teléfono: +57 310 217 3249 | Correo Electrónico: wiccolombia@outlook.com</p>
+        <p>Sede: Bogotá D.C., Colombia | Teléfono: +57 310 217 3249 | Correo Electrónico: informes@wiccolombia.com</p>
       </section>
     </noscript>
 

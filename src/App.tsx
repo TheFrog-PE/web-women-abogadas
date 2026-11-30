@@ -5776,7 +5776,7 @@ export function App() {
                         Contáctanos para más información
                       </div>
                       <a
-                        href="mailto:wiccolombia@outlook.com"
+                        href="mailto:informes@wiccolombia.com"
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -5788,7 +5788,7 @@ export function App() {
                         }}
                       >
                         <Mail size={15} style={{ color: '#af1daa' }} />
-                        wiccolombia@outlook.com
+                        informes@wiccolombia.com
                       </a>
                     </div>
 
@@ -5832,7 +5832,7 @@ export function App() {
                   <button
                     onClick={() => {
                       setUnetePlanSelected('corporativa');
-                      setUneteFormData(prev => ({ ...prev, plan: 'Afiliación Corporativa WIC (Contáctanos - wiccolombia@outlook.com)' }));
+                      setUneteFormData(prev => ({ ...prev, plan: 'Afiliación Corporativa WIC (Contáctanos - informes@wiccolombia.com)' }));
                       const el = document.getElementById('postulacion-form');
                       if (el) el.scrollIntoView({ behavior: 'smooth' });
                     }}
@@ -6153,7 +6153,7 @@ export function App() {
                         }}
                       >
                         <option value="Afiliación Estándar WIC ($100 USD)">Afiliación Estándar WIC ($100 USD)</option>
-                        <option value="Afiliación Corporativa WIC (Contáctanos - wiccolombia@outlook.com)">Afiliación Corporativa WIC (Contáctanos - wiccolombia@outlook.com)</option>
+                        <option value="Afiliación Corporativa WIC (Contáctanos - informes@wiccolombia.com)">Afiliación Corporativa WIC (Contáctanos - informes@wiccolombia.com)</option>
                       </select>
                     </div>
 
@@ -6399,7 +6399,7 @@ export function App() {
                   </button>
 
                   <button 
-                    onClick={() => alert('Soporte técnico disponible 24/7 para WIC Colombia (contacto: wiccolombia@outlook.com)')}
+                    onClick={() => alert('Soporte técnico disponible 24/7 para WIC Colombia (contacto: informes@wiccolombia.com)')}
                     style={{ 
                       display: 'flex', 
                       alignItems: 'center', 
@@ -8756,7 +8756,7 @@ export function App() {
                         </label>
                         <button
                           type="button"
-                          onClick={() => alert('Para restablecer sus credenciales directivas de WIC Colombia, por favor contacte al soporte institucional: wiccolombia@outlook.com')}
+                          onClick={() => alert('Para restablecer sus credenciales directivas de WIC Colombia, por favor contacte al soporte institucional: informes@wiccolombia.com')}
                           style={{ background: 'none', border: 'none', color: '#af1daa', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer', padding: 0 }}
                         >
                           ¿Olvidó su clave?
@@ -9011,7 +9011,7 @@ export function App() {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <Mail size={18} style={{ color: '#af1daa' }} />
-                    <span>Correo: <strong>wiccolombia@outlook.com</strong></span>
+                    <span>Correo: <a href="mailto:informes@wiccolombia.com" style={{ color: 'inherit', textDecoration: 'none' }}><strong>informes@wiccolombia.com</strong></a></span>
                   </div>
                 </div>
 
@@ -9347,7 +9347,7 @@ export function App() {
                   5. Contacto y Ejercicio de Derechos de Titulares
                 </h3>
                 <p>
-                  Como titular de sus datos personales, usted tiene derecho a conocer, actualizar, rectificar y suprimir su información, así como a revocar la autorización otorgada. Si tuviera consultas, comentarios o desea ejercer sus derechos, por favor escríbanos al siguiente correo electrónico: <strong style={{ color: '#af1daa' }}>wiccolombia@outlook.com</strong>
+                  Como titular de sus datos personales, usted tiene derecho a conocer, actualizar, rectificar y suprimir su información, así como a revocar la autorización otorgada. Si tuviera consultas, comentarios o desea ejercer sus derechos, por favor escríbanos al siguiente correo electrónico: <strong style={{ color: '#af1daa' }}>informes@wiccolombia.com</strong>
                 </p>
               </div>
             </div>

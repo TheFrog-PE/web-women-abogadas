@@ -6878,8 +6878,10 @@ export function App() {
                     <Globe size={16} /> Ver Web Pública
                   </button>
 
-                  <button 
-                    onClick={() => showAdminToast('Soporte técnico WIC Colombia', 'Atención disponible 24/7 en informes@wiccolombia.com', 'success')}
+                  <a 
+                    href="https://wa.me/51913330912?text=Hola%2C%20necesito%20soporte%20t%C3%A9cnico%20en%20la%20Intranet%20de%20WIC%20Colombia"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     style={{ 
                       display: 'flex', 
                       alignItems: 'center', 
@@ -6893,13 +6895,14 @@ export function App() {
                       fontWeight: '600',
                       fontSize: '0.82rem',
                       cursor: 'pointer',
+                      textDecoration: 'none',
                       transition: 'all 0.2s ease'
                     }}
                     onMouseEnter={(e) => e.currentTarget.style.color = '#af1daa'}
                     onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}
                   >
                     <HelpCircle size={16} /> Soporte Técnico
-                  </button>
+                  </a>
 
                   <button 
                     onClick={handleLogout}

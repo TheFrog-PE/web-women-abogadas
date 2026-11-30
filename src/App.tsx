@@ -6766,9 +6766,6 @@ export function App() {
                         <span style={{ color: '#1E1B4B', fontSize: '1.25rem', fontFamily: "'Montserrat', sans-serif", fontWeight: '800', display: 'block', lineHeight: '1.1' }}>
                           Admin Portal
                         </span>
-                        <span style={{ color: '#af1daa', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.3px', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.2rem' }}>
-                          <ShieldCheck size={12} /> {currentAdminUser}
-                        </span>
                       </div>
                     </div>
                   </div>

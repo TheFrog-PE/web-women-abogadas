@@ -1014,11 +1014,10 @@ export function App() {
     }
   }, [activeTab, selectedArticle, viewingEventDetail, currentEvent]);
 
-  // ── SCROLL REVEAL: IntersectionObserver robusto ──
+  // ── SCROLL REVEAL: IntersectionObserver robusto al cambiar de vista ──
   useEffect(() => {
     let observer: IntersectionObserver;
 
-    // Doble rAF: espera que React termine el paint del DOM
     const id1 = requestAnimationFrame(() => {
       const id2 = requestAnimationFrame(() => {
         observer = new IntersectionObserver(
@@ -1026,7 +1025,7 @@ export function App() {
             entries.forEach((entry) => {
               if (entry.isIntersecting) {
                 entry.target.classList.add('visible');
-                observer.unobserve(entry.target); // Deja de observar una vez visible
+                observer.unobserve(entry.target);
               }
             });
           },
@@ -1036,7 +1035,7 @@ export function App() {
         document
           .querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale')
           .forEach((el) => {
-            el.classList.remove('visible'); // Reset para re-animación al cambiar vista
+            el.classList.remove('visible');
             observer.observe(el);
           });
       });
@@ -1047,7 +1046,32 @@ export function App() {
       cancelAnimationFrame(id1);
       if (observer) observer.disconnect();
     };
-  }, [activeTab, viewingEventDetail, searchMember, selectedTag]);
+  }, [activeTab, viewingEventDetail]);
+
+  // ── Observa tarjetas nuevas montadas por filtros dinámicos sin ocultar las ya visibles ──
+  useEffect(() => {
+    let observer: IntersectionObserver;
+    const id = requestAnimationFrame(() => {
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.02 }
+      );
+      document
+        .querySelectorAll('.reveal:not(.visible), .reveal-left:not(.visible), .reveal-right:not(.visible), .reveal-scale:not(.visible)')
+        .forEach((el) => observer.observe(el));
+    });
+    return () => {
+      cancelAnimationFrame(id);
+      if (observer) observer.disconnect();
+    };
+  }, [openToWorkCategory, searchMember, selectedTag, searchArticle, selectedArticleCategory, articlePage]);
 
 
 
@@ -4714,31 +4738,25 @@ export function App() {
               <div className="anuncios-filter-bar reveal">
                 <div className="anuncios-tabs-container">
                   {[
-                    `Todos los Anuncios (${ANUNCIOS_DATA.length})`,
-                    'Líderes de Confianza',
-                    'Conferencistas Magistrales',
-                    'SAGRILAFT & PTEE',
-                    'Investigaciones & Peritaje'
-                  ].map((tab, idx) => {
-                    const isSelected = (idx === 0 && openToWorkCategory === 'Todas') || (openToWorkCategory !== 'Todas' && tab.toLowerCase().includes(openToWorkCategory.toLowerCase()));
+                    { label: `Todos los Anuncios (${ANUNCIOS_DATA.length})`, category: 'Todas' },
+                    { label: 'Líderes de Confianza', category: 'Gobierno Corporativo' },
+                    { label: 'Conferencistas Magistrales', category: 'Juntas Directivas' },
+                    { label: 'SAGRILAFT & PTEE', category: 'SAGRILAFT & PTEE' },
+                    { label: 'Investigaciones & Peritaje', category: 'Compliance Penal' }
+                  ].map(({ label, category }, idx) => {
+                    const isSelected = openToWorkCategory === category;
                     return (
                       <button
                         key={idx}
                         className="anuncios-tab-btn"
-                        onClick={() => {
-                          if (idx === 0) setOpenToWorkCategory('Todas');
-                          else if (idx === 1) setOpenToWorkCategory('Gobierno Corporativo');
-                          else if (idx === 2) setOpenToWorkCategory('Juntas Directivas');
-                          else if (idx === 3) setOpenToWorkCategory('SAGRILAFT & PTEE');
-                          else setOpenToWorkCategory('Compliance Penal');
-                        }}
+                        onClick={() => setOpenToWorkCategory(category)}
                         style={{
                           backgroundColor: isSelected ? '#af1daa' : 'transparent',
                           color: isSelected ? '#FFFFFF' : '#94A3B8',
                           boxShadow: isSelected ? '0 4px 14px rgba(175, 29, 170, 0.4)' : 'none'
                         }}
                       >
-                        {tab}
+                        {label}
                       </button>
                     );
                   })}
@@ -4779,6 +4797,9 @@ export function App() {
                         justify-content: space-between;
                         height: 100%;
                       }
+                      .anuncio-right-col.no-side-ads {
+                        justify-content: flex-end;
+                      }
                       .anuncio-right-top-row {
                         display: grid;
                         grid-template-columns: repeat(3, 1fr);
@@ -4789,8 +4810,8 @@ export function App() {
                         aspect-ratio: 4 / 5;
                       }
                       .anuncio-cta-card {
-                        flex: 1;
-                        min-height: 200px;
+                        flex: 0 0 auto;
+                        min-height: 210px;
                       }
                       @media (max-width: 1024px) {
                         .anuncios-layout-container {
@@ -4800,6 +4821,11 @@ export function App() {
                         .anuncio-large-col {
                           max-width: 520px;
                           margin: 0 auto;
+                        }
+                        .anuncio-right-col,
+                        .anuncio-right-col.no-side-ads {
+                          height: auto;
+                          justify-content: flex-start;
                         }
                         .anuncio-right-top-row {
                           grid-template-columns: repeat(3, 1fr);
@@ -4812,6 +4838,7 @@ export function App() {
                         .anuncio-cta-card {
                           flex-direction: column;
                           text-align: center;
+                          min-height: auto;
                         }
                       }
                     `}</style>
@@ -4820,7 +4847,8 @@ export function App() {
                       {/* 1. ANUNCIO GRANDE PRINCIPAL (IZQUIERDA) -> LLEVA AL PERFIL DE ADRIANA */}
                       {masterclassAnuncio && (
                         <div 
-                          className="anuncio-large-col reveal"
+                          key={masterclassAnuncio.id}
+                          className="anuncio-large-col anim-scale-in"
                           style={{
                             backgroundColor: '#0E0C16',
                             borderRadius: '26px',
@@ -4861,15 +4889,16 @@ export function App() {
                       )}
 
                       {/* 2. COLUMNA DERECHA: 3 ANUNCIOS ARRIBA + TARJETA 'ÚNETE A WIC' ABAJO */}
-                      <div className="anuncio-right-col">
+                      <div className={`anuncio-right-col ${otherAnuncios.length === 0 ? 'no-side-ads' : ''}`}>
                         {/* FILA SUPERIOR: 3 ANUNCIOS PEQUEÑOS AL COSTADO */}
+                        {otherAnuncios.length > 0 && (
                         <div className="anuncio-right-top-row">
                           {otherAnuncios.map((anuncio) => {
                             const targetMember = getTargetMember(anuncio);
                             return (
                               <div 
                                 key={anuncio.id}
-                                className="anuncio-side-item reveal"
+                                className="anuncio-side-item anim-scale-in"
                                 style={{
                                   backgroundColor: '#0E0C16',
                                   borderRadius: '20px',
@@ -4907,10 +4936,11 @@ export function App() {
                             );
                           })}
                         </div>
+                        )}
 
                         {/* FILA INFERIOR: TARJETA 'ÚNETE A WIC' */}
                         <div 
-                          className="anuncio-cta-card reveal"
+                          className="anuncio-cta-card anim-scale-in"
                           style={{
                             backgroundColor: '#0E0C16',
                             borderRadius: '24px',

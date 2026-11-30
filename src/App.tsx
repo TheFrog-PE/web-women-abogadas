@@ -854,7 +854,17 @@ export function App() {
   const [isAddingTag, setIsAddingTag] = useState<boolean>(false);
   const [isSavingMember, setIsSavingMember] = useState<boolean>(false);
   const [isUploadingMemberPhoto, setIsUploadingMemberPhoto] = useState<boolean>(false);
+  const [confirmDeleteMemberId, setConfirmDeleteMemberId] = useState<string | null>(null);
+  const [confirmDeleteArticleId, setConfirmDeleteArticleId] = useState<string | null>(null);
+  const [confirmDeleteInEditor, setConfirmDeleteInEditor] = useState<boolean>(false);
+  const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
   const [adminToast, setAdminToast] = useState<{ title: string; subtitle?: string; type: 'success' | 'error' } | null>(null);
+
+  useEffect(() => {
+    setConfirmDeleteMemberId(null);
+    setConfirmDeleteArticleId(null);
+    setConfirmDeleteInEditor(false);
+  }, [adminSubTab]);
 
   const showAdminToast = (title: string, subtitle?: string, type: 'success' | 'error' = 'success') => {
     setAdminToast({ title, subtitle, type });
@@ -6780,12 +6790,25 @@ export function App() {
                           </tr>
                         </thead>
                         <tbody>
-                          {membersList.map((member, index) => (
-                            <tr key={member.id || index} style={{ borderBottom: '1px solid #F1F5F9', transition: 'background-color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(175, 29, 170, 0.02)'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
+                          {membersList.map((member, index) => {
+                            const isConfirmingDelete = confirmDeleteMemberId === member.id;
+                            const isDeletingThis = deletingItemId === member.id;
+                            return (
+                            <tr
+                              key={member.id || index}
+                              style={{
+                                backgroundColor: isConfirmingDelete ? '#FEF2F2' : 'transparent',
+                                borderBottom: isConfirmingDelete ? '1px solid #FECACA' : '1px solid #F1F5F9',
+                                boxShadow: isConfirmingDelete ? 'inset 4px 0 0 #DC2626' : 'none',
+                                transition: 'all 0.2s ease'
+                              }}
+                              onMouseEnter={(e) => { if (!isConfirmingDelete) e.currentTarget.style.backgroundColor = 'rgba(175, 29, 170, 0.02)'; }}
+                              onMouseLeave={(e) => { if (!isConfirmingDelete) e.currentTarget.style.backgroundColor = 'transparent'; }}
+                            >
                               <td style={{ padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                                <img src={member.photo} alt={member.name} style={{ width: '46px', height: '46px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #E2E8F0' }} />
+                                <img src={member.photo} alt={member.name} style={{ width: '46px', height: '46px', borderRadius: '8px', objectFit: 'cover', border: isConfirmingDelete ? '2px solid #EF4444' : '1px solid #E2E8F0' }} />
                                 <div>
-                                  <div style={{ fontWeight: '700', color: '#1E1B4B', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                  <div style={{ fontWeight: '700', color: isConfirmingDelete ? '#991B1B' : '#1E1B4B', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                     {member.name}
                                     {member.isFoundingMember && (
                                       <span style={{ 
@@ -6802,47 +6825,101 @@ export function App() {
                                       </span>
                                     )}
                                   </div>
-                                  <div style={{ color: '#af1daa', fontSize: '0.75rem', fontWeight: '600', textTransform: 'uppercase' }}>{member.role}</div>
+                                  <div style={{ color: isConfirmingDelete ? '#DC2626' : '#af1daa', fontSize: '0.75rem', fontWeight: '600', textTransform: 'uppercase' }}>{member.role}</div>
                                 </div>
                               </td>
-                              <td style={{ padding: '1rem 0.85rem' }}>
-                                <span style={{ color: '#166534', backgroundColor: 'rgba(34, 197, 94, 0.1)', padding: '0.25rem 0.65rem', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.5px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                  <span style={{ width: '6px', height: '6px', backgroundColor: '#22C55E', borderRadius: '50%' }} />
-                                  PUBLICADO
-                                </span>
-                              </td>
-                              <td style={{ padding: '1rem 0.85rem', color: '#64748B', fontSize: '0.82rem', fontWeight: '600' }}>
-                                {formatShortDateEs(member.createdAt)}
-                              </td>
-                              <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
-                                <div style={{ display: 'inline-flex', gap: '0.85rem', color: '#64748B' }}>
-                                  <span onClick={() => {
-                                    setEditingMember(member);
-                                    setMemberPhoto(member.photo);
-                                    setMemberTags(member.tags && member.tags.length > 0 ? [...member.tags] : ['Compliance']);
-                                    setMemberIsFounder(!!member.isFoundingMember);
-                                    setNewTagInput('');
-                                    setIsAddingTag(false);
-                                    setAdminSubTab('member-editor');
-                                  }} title="Editar" style={{ cursor: 'pointer', transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#af1daa'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Edit2 size={16} /></span>
-                                  <span onClick={() => setSelectedMember(member)} title="Ver Perfil" style={{ cursor: 'pointer', transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#af1daa'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Eye size={16} /></span>
-                                  <span onClick={async () => {
-                                    if (confirm(`¿Seguro que deseas eliminar a ${member.name}?`)) {
-                                      try {
-                                        await deleteSocia(member.db_id || member.slug || member.id);
-                                        const fresh = await getSocias();
-                                        setMembersList(fresh);
-                                        showAdminToast('Miembro eliminado', `El perfil de ${member.name} fue retirado del directorio.`, 'success');
-                                      } catch (err) {
-                                        console.error("Error al eliminar socia en servidor:", err);
-                                        showAdminToast('No se pudo eliminar el perfil', err instanceof Error ? err.message : 'Error de conexión con el servidor.', 'error');
-                                      }
-                                    }
-                                  }} title="Eliminar" style={{ cursor: 'pointer', transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#EF4444'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Trash2 size={16} /></span>
-                                </div>
-                              </td>
+                              {isConfirmingDelete ? (
+                                <td colSpan={3} style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>
+                                  <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#B91C1C', fontWeight: '700', fontSize: '0.82rem' }}>
+                                      <AlertTriangle size={16} style={{ color: '#DC2626', flexShrink: 0 }} />
+                                      ¿Seguro que quieres eliminar este miembro?
+                                    </span>
+                                    <button
+                                      type="button"
+                                      disabled={isDeletingThis}
+                                      onClick={() => setConfirmDeleteMemberId(null)}
+                                      style={{
+                                        padding: '0.42rem 0.9rem',
+                                        backgroundColor: '#FFFFFF',
+                                        color: '#475569',
+                                        border: '1px solid #CBD5E1',
+                                        borderRadius: '6px',
+                                        fontSize: '0.76rem',
+                                        fontWeight: '700',
+                                        cursor: 'pointer'
+                                      }}
+                                    >
+                                      Cancelar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isDeletingThis}
+                                      onClick={async () => {
+                                        setDeletingItemId(member.id);
+                                        try {
+                                          await deleteSocia(member.db_id || member.slug || member.id);
+                                          const fresh = await getSocias();
+                                          setMembersList(fresh);
+                                          setConfirmDeleteMemberId(null);
+                                          showAdminToast('Miembro eliminado', `El perfil de ${member.name} fue retirado del directorio.`, 'success');
+                                        } catch (err) {
+                                          console.error("Error al eliminar socia en servidor:", err);
+                                          showAdminToast('No se pudo eliminar el perfil', err instanceof Error ? err.message : 'Error de conexión con el servidor.', 'error');
+                                        } finally {
+                                          setDeletingItemId(null);
+                                        }
+                                      }}
+                                      style={{
+                                        padding: '0.42rem 0.95rem',
+                                        backgroundColor: '#DC2626',
+                                        color: '#FFFFFF',
+                                        border: 'none',
+                                        borderRadius: '6px',
+                                        fontSize: '0.76rem',
+                                        fontWeight: '700',
+                                        cursor: isDeletingThis ? 'wait' : 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '0.35rem',
+                                        boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)'
+                                      }}
+                                    >
+                                      <Trash2 size={14} /> {isDeletingThis ? 'Eliminando...' : 'Sí, eliminar'}
+                                    </button>
+                                  </div>
+                                </td>
+                              ) : (
+                                <>
+                                  <td style={{ padding: '1rem 0.85rem' }}>
+                                    <span style={{ color: '#166534', backgroundColor: 'rgba(34, 197, 94, 0.1)', padding: '0.25rem 0.65rem', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.5px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                      <span style={{ width: '6px', height: '6px', backgroundColor: '#22C55E', borderRadius: '50%' }} />
+                                      PUBLICADO
+                                    </span>
+                                  </td>
+                                  <td style={{ padding: '1rem 0.85rem', color: '#64748B', fontSize: '0.82rem', fontWeight: '600' }}>
+                                    {formatShortDateEs(member.createdAt)}
+                                  </td>
+                                  <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
+                                    <div style={{ display: 'inline-flex', gap: '0.85rem', color: '#64748B' }}>
+                                      <span onClick={() => {
+                                        setEditingMember(member);
+                                        setMemberPhoto(member.photo);
+                                        setMemberTags(member.tags && member.tags.length > 0 ? [...member.tags] : ['Compliance']);
+                                        setMemberIsFounder(!!member.isFoundingMember);
+                                        setNewTagInput('');
+                                        setIsAddingTag(false);
+                                        setAdminSubTab('member-editor');
+                                      }} title="Editar" style={{ cursor: 'pointer', transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#af1daa'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Edit2 size={16} /></span>
+                                      <span onClick={() => setSelectedMember(member)} title="Ver Perfil" style={{ cursor: 'pointer', transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#af1daa'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Eye size={16} /></span>
+                                      <span onClick={() => setConfirmDeleteMemberId(member.id)} title="Eliminar" style={{ cursor: 'pointer', transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#EF4444'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Trash2 size={16} /></span>
+                                    </div>
+                                  </td>
+                                </>
+                              )}
                             </tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
 
@@ -6889,29 +6966,18 @@ export function App() {
                       </div>
                       <div style={{ display: 'flex', gap: '1rem' }}>
                         <button 
-                          onClick={async () => {
+                          onClick={() => {
                             if (editingMember && editingMember.id) {
-                              if (confirm(`¿Seguro que deseas eliminar el perfil de ${editingMember.name}?`)) {
-                                try {
-                                  await deleteSocia(editingMember.db_id || editingMember.slug || editingMember.id);
-                                  const fresh = await getSocias();
-                                  setMembersList(fresh);
-                                  showAdminToast('Miembro eliminado exitosamente', `El perfil de ${editingMember.name} fue eliminado de la base de datos.`, 'success');
-                                  setAdminSubTab('members-list');
-                                } catch (err) {
-                                  console.error("Error al eliminar socia en servidor:", err);
-                                  showAdminToast('No se pudo eliminar el miembro', err instanceof Error ? err.message : 'Error de conexión con la base de datos.', 'error');
-                                }
-                              }
+                              setConfirmDeleteInEditor(true);
                             } else {
                               setAdminSubTab('members-list');
                             }
                           }}
                           style={{ 
                             padding: '0.75rem 1.25rem', 
-                            backgroundColor: '#FFFFFF', 
-                            color: '#af1daa', 
-                            border: '1px solid #af1daa', 
+                            backgroundColor: confirmDeleteInEditor ? '#FEF2F2' : '#FFFFFF', 
+                            color: confirmDeleteInEditor ? '#DC2626' : '#af1daa', 
+                            border: confirmDeleteInEditor ? '1px solid #DC2626' : '1px solid #af1daa', 
                             borderRadius: '4px', 
                             fontWeight: '700', 
                             fontSize: '0.8rem',
@@ -7020,7 +7086,88 @@ export function App() {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '2rem', alignItems: 'start' }}>
                       
                       {/* COLUMNA IZQUIERDA: FORMULARIO PERFIL DE MIEMBRO */}
-                      <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', padding: '2rem', border: '1px solid #E2E8F0' }}>
+                      <div style={{
+                        backgroundColor: confirmDeleteInEditor ? '#FEF2F2' : '#FFFFFF',
+                        borderRadius: '8px',
+                        padding: '2rem',
+                        border: confirmDeleteInEditor ? '1.5px solid #EF4444' : '1px solid #E2E8F0',
+                        boxShadow: confirmDeleteInEditor ? '0 8px 25px rgba(220, 38, 38, 0.12)' : 'none',
+                        transition: 'all 0.25s ease'
+                      }}>
+                        {confirmDeleteInEditor && editingMember && (
+                          <div style={{
+                            backgroundColor: '#FEE2E2',
+                            border: '1px solid #FCA5A5',
+                            borderRadius: '8px',
+                            padding: '1rem 1.25rem',
+                            marginBottom: '1.75rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '1rem',
+                            flexWrap: 'wrap'
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', color: '#991B1B', fontWeight: '700', fontSize: '0.88rem' }}>
+                              <AlertTriangle size={20} style={{ color: '#DC2626', flexShrink: 0 }} />
+                              <span>¿Seguro que quieres eliminar a <strong>{editingMember.name}</strong>? Esta acción es permanente.</span>
+                            </div>
+                            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                              <button
+                                type="button"
+                                disabled={deletingItemId === editingMember.id}
+                                onClick={() => setConfirmDeleteInEditor(false)}
+                                style={{
+                                  padding: '0.45rem 1rem',
+                                  backgroundColor: '#FFFFFF',
+                                  color: '#475569',
+                                  border: '1px solid #CBD5E1',
+                                  borderRadius: '6px',
+                                  fontSize: '0.78rem',
+                                  fontWeight: '700',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingItemId === editingMember.id}
+                                onClick={async () => {
+                                  setDeletingItemId(editingMember.id);
+                                  try {
+                                    await deleteSocia(editingMember.db_id || editingMember.slug || editingMember.id);
+                                    const fresh = await getSocias();
+                                    setMembersList(fresh);
+                                    setConfirmDeleteInEditor(false);
+                                    showAdminToast('Miembro eliminado exitosamente', `El perfil de ${editingMember.name} fue eliminado de la base de datos.`, 'success');
+                                    setAdminSubTab('members-list');
+                                  } catch (err) {
+                                    console.error("Error al eliminar socia en servidor:", err);
+                                    showAdminToast('No se pudo eliminar el miembro', err instanceof Error ? err.message : 'Error de conexión con la base de datos.', 'error');
+                                  } finally {
+                                    setDeletingItemId(null);
+                                  }
+                                }}
+                                style={{
+                                  padding: '0.45rem 1.05rem',
+                                  backgroundColor: '#DC2626',
+                                  color: '#FFFFFF',
+                                  border: 'none',
+                                  borderRadius: '6px',
+                                  fontSize: '0.78rem',
+                                  fontWeight: '700',
+                                  cursor: deletingItemId === editingMember.id ? 'wait' : 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem',
+                                  boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)'
+                                }}
+                              >
+                                <Trash2 size={14} /> {deletingItemId === editingMember.id ? 'Eliminando...' : 'Sí, eliminar'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
                         
                         <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
                           {/* FOTO CON BOTONES FLOTANTES SUPERPUESTOS EN LA ESQUINA (SOLO ICONOS, SIN TEXTO) */}
@@ -7646,12 +7793,23 @@ export function App() {
                           </tr>
                         </thead>
                         <tbody>
-                          {articlesList.map((art, index) => (
-                            <tr key={art.id || index} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                          {articlesList.map((art, index) => {
+                            const isConfirmingArtDelete = confirmDeleteArticleId === art.id;
+                            const isDeletingArt = deletingItemId === art.id;
+                            return (
+                            <tr
+                              key={art.id || index}
+                              style={{
+                                backgroundColor: isConfirmingArtDelete ? '#FEF2F2' : 'transparent',
+                                borderBottom: isConfirmingArtDelete ? '1px solid #FECACA' : '1px solid #F1F5F9',
+                                boxShadow: isConfirmingArtDelete ? 'inset 4px 0 0 #DC2626' : 'none',
+                                transition: 'all 0.2s ease'
+                              }}
+                            >
                               
                               {/* COLUMNA CONTENIDO CON MINIATURA DE IMAGEN */}
                               <td style={{ padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                                <div style={{ width: '64px', height: '48px', backgroundColor: '#E2E8F0', borderRadius: '4px', overflow: 'hidden', flexShrink: 0 }}>
+                                <div style={{ width: '64px', height: '48px', backgroundColor: '#E2E8F0', borderRadius: '4px', overflow: 'hidden', flexShrink: 0, border: isConfirmingArtDelete ? '2px solid #EF4444' : 'none' }}>
                                   <img 
                                     src={art.image || "/Fotos/Imagen para Inicio - Eventos 04.jpg"} 
                                     alt={art.title} 
@@ -7659,64 +7817,123 @@ export function App() {
                                   />
                                 </div>
                                 <div>
-                                  <div style={{ fontWeight: '700', color: '#1E1B4B', fontSize: '0.95rem', marginBottom: '0.2rem' }}>{art.title}</div>
-                                  <div style={{ color: '#94A3B8', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.5px' }}>{art.category}</div>
+                                  <div style={{ fontWeight: '700', color: isConfirmingArtDelete ? '#991B1B' : '#1E1B4B', fontSize: '0.95rem', marginBottom: '0.2rem' }}>{art.title}</div>
+                                  <div style={{ color: isConfirmingArtDelete ? '#DC2626' : '#94A3B8', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.5px' }}>{art.category}</div>
                                 </div>
                               </td>
 
-                              {/* COLUMNA ESTADO */}
-                              <td style={{ padding: '1rem 0.85rem' }}>
-                                <span style={{ 
-                                  color: art.status === 'Borrador' ? '#D97706' : '#166534', 
-                                  fontSize: '0.75rem', 
-                                  fontWeight: '700', 
-                                  letterSpacing: '0.5px', 
-                                  display: 'inline-flex', 
-                                  alignItems: 'center', 
-                                  gap: '0.35rem' 
-                                }}>
-                                  <span style={{ width: '6px', height: '6px', backgroundColor: art.status === 'Borrador' ? '#F59E0B' : '#22C55E', borderRadius: '50%' }} />
-                                  {art.status === 'Borrador' ? 'DRAFT' : 'PUBLISHED'}
-                                </span>
-                              </td>
+                              {isConfirmingArtDelete ? (
+                                <td colSpan={4} style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>
+                                  <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#B91C1C', fontWeight: '700', fontSize: '0.82rem' }}>
+                                      <AlertTriangle size={16} style={{ color: '#DC2626', flexShrink: 0 }} />
+                                      ¿Seguro que quieres eliminar esta publicación?
+                                    </span>
+                                    <button
+                                      type="button"
+                                      disabled={isDeletingArt}
+                                      onClick={() => setConfirmDeleteArticleId(null)}
+                                      style={{
+                                        padding: '0.42rem 0.9rem',
+                                        backgroundColor: '#FFFFFF',
+                                        color: '#475569',
+                                        border: '1px solid #CBD5E1',
+                                        borderRadius: '6px',
+                                        fontSize: '0.76rem',
+                                        fontWeight: '700',
+                                        cursor: 'pointer'
+                                      }}
+                                    >
+                                      Cancelar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isDeletingArt}
+                                      onClick={async () => {
+                                        setDeletingItemId(art.id);
+                                        try {
+                                          await deleteArticulo((art as any).db_id || (art as any).slug || art.id);
+                                          const fresh = await getArticulos(true);
+                                          setArticlesList(fresh);
+                                          setConfirmDeleteArticleId(null);
+                                          showAdminToast('Publicación eliminada', `"${art.title}" fue eliminada del blog.`, 'success');
+                                        } catch (err) {
+                                          console.error("Error al eliminar artículo de MySQL:", err);
+                                          showAdminToast('No se pudo eliminar la publicación', err instanceof Error ? err.message : 'Error de conexión con la base de datos.', 'error');
+                                        } finally {
+                                          setDeletingItemId(null);
+                                        }
+                                      }}
+                                      style={{
+                                        padding: '0.42rem 0.95rem',
+                                        backgroundColor: '#DC2626',
+                                        color: '#FFFFFF',
+                                        border: 'none',
+                                        borderRadius: '6px',
+                                        fontSize: '0.76rem',
+                                        fontWeight: '700',
+                                        cursor: isDeletingArt ? 'wait' : 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '0.35rem',
+                                        boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)'
+                                      }}
+                                    >
+                                      <Trash2 size={14} /> {isDeletingArt ? 'Eliminando...' : 'Sí, eliminar'}
+                                    </button>
+                                  </div>
+                                </td>
+                              ) : (
+                                <>
+                                  {/* COLUMNA ESTADO */}
+                                  <td style={{ padding: '1rem 0.85rem' }}>
+                                    <span style={{ 
+                                      color: art.status === 'Borrador' ? '#D97706' : '#166534', 
+                                      fontSize: '0.75rem', 
+                                      fontWeight: '700', 
+                                      letterSpacing: '0.5px', 
+                                      display: 'inline-flex', 
+                                      alignItems: 'center', 
+                                      gap: '0.35rem' 
+                                    }}>
+                                      <span style={{ width: '6px', height: '6px', backgroundColor: art.status === 'Borrador' ? '#F59E0B' : '#22C55E', borderRadius: '50%' }} />
+                                      {art.status === 'Borrador' ? 'DRAFT' : 'PUBLISHED'}
+                                    </span>
+                                  </td>
 
-                              {/* COLUMNA AUTOR */}
-                              <td style={{ padding: '1rem 0.85rem', color: '#64748B', fontWeight: '600' }}>
-                                {art.author}
-                              </td>
+                                  {/* COLUMNA AUTOR */}
+                                  <td style={{ padding: '1rem 0.85rem', color: '#64748B', fontWeight: '600' }}>
+                                    {art.author}
+                                  </td>
 
-                              {/* COLUMNA FECHA */}
-                              <td style={{ padding: '1rem 0.85rem', color: '#64748B' }}>
-                                {art.date}
-                              </td>
+                                  {/* COLUMNA FECHA */}
+                                  <td style={{ padding: '1rem 0.85rem', color: '#64748B' }}>
+                                    {art.date}
+                                  </td>
 
-                              {/* COLUMNA ACCIONES CON ICONOS LINEALES */}
-                              <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
-                                <div style={{ display: 'inline-flex', gap: '0.75rem', color: '#64748B', cursor: 'pointer' }}>
-                                  <span onClick={() => {
-                                    setEditingArticle(art);
-                                    setArticleCover(art.image || null);
-                                    setEditorBlocks(getArticleBlocks(art));
-                                    setAdminSubTab('blog-editor');
-                                  }} title="Editar"><Edit2 size={16} /></span>
-                                  <span onClick={() => {
-                                    setSelectedArticle(art);
-                                    setActiveTab('contenido');
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                  }} title="Ver en Web"><Eye size={16} /></span>
-                                  <span onClick={() => {
-                                    if (confirm(`¿Eliminar el artículo "${art.title}"?`)) {
-                                      setArticlesList(prev => prev.filter(a => a.id !== art.id));
-                                      deleteArticulo(art.id)
-                                        .then(() => getArticulos(true).then(d => setArticlesList(d)))
-                                        .catch(err => console.error("Error al eliminar artículo de MySQL:", err));
-                                    }
-                                  }} title="Eliminar"><Trash2 size={16} /></span>
-                                </div>
-                              </td>
+                                  {/* COLUMNA ACCIONES CON ICONOS LINEALES */}
+                                  <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
+                                    <div style={{ display: 'inline-flex', gap: '0.75rem', color: '#64748B', cursor: 'pointer' }}>
+                                      <span onClick={() => {
+                                        setEditingArticle(art);
+                                        setArticleCover(art.image || null);
+                                        setEditorBlocks(getArticleBlocks(art));
+                                        setAdminSubTab('blog-editor');
+                                      }} title="Editar"><Edit2 size={16} /></span>
+                                      <span onClick={() => {
+                                        setSelectedArticle(art);
+                                        setActiveTab('contenido');
+                                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                                      }} title="Ver en Web"><Eye size={16} /></span>
+                                      <span onClick={() => setConfirmDeleteArticleId(art.id)} title="Eliminar" style={{ transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#EF4444'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Trash2 size={16} /></span>
+                                    </div>
+                                  </td>
+                                </>
+                              )}
 
                             </tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
 

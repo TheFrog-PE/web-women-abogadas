@@ -10575,7 +10575,7 @@ export function App() {
             display: 'flex',
             alignItems: 'flex-start',
             gap: '0.85rem',
-            borderLeft: `4px solid ${adminToast.type === 'success' ? '#22C55E' : '#EF4444'}`,
+            border: '1px solid rgba(255, 255, 255, 0.08)',
             boxShadow: '0 18px 40px rgba(10, 17, 40, 0.45)',
           }}
         >

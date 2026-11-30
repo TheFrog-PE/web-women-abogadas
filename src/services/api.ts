@@ -1,20 +1,77 @@
 /**
  * Cliente de Conexión a la API REST de WIC Colombia (HostGator Backend)
  * Archivo: src/services/api.ts
- * 
- * Principio Fundamental: PERSISTENCIA REAL EN MYSQL + ZERO DOWNTIME + OPTIMIZACIÓN WEB.
- * - Nada depende de localStorage para persistir contenido.
- * - Toda imagen se optimiza en el navegador a WebP de alta compresión antes de alojarse.
- * - Si hay un corte temporal de red, se activan los datos locales de respaldo.
+ *
+ * Principio Fundamental: PERSISTENCIA REAL EN MYSQL + SEGURIDAD BEARER TOKEN + OPTIMIZACIÓN WEB.
  */
 
 import { MEMBERS_DATA, type Member } from '../membersData';
 
-export const API_BASE_URL = 
-  (import.meta.env.VITE_API_BASE_URL as string) || 
+export const API_BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string) ||
   'https://api.wiccolombia.com';
 
 const FETCH_TIMEOUT_MS = 6000;
+const ADMIN_TOKEN_KEY = 'wic_admin_token';
+const ADMIN_SESSION_KEY = 'wic_admin_session';
+const ADMIN_USER_KEY = 'wic_admin_user';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GESTIÓN SEGURA DEL TOKEN DE SESIÓN ADMINISTRATIVA
+// ─────────────────────────────────────────────────────────────────────────────
+
+export function getAdminToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return (
+    localStorage.getItem(ADMIN_TOKEN_KEY) ||
+    sessionStorage.getItem(ADMIN_TOKEN_KEY) ||
+    null
+  );
+}
+
+export function hasValidAdminSession(): boolean {
+  return Boolean(getAdminToken());
+}
+
+export function getStoredAdminUser(): string {
+  if (typeof window === 'undefined') return 'Comité Directivo WIC Colombia';
+  return (
+    localStorage.getItem(ADMIN_USER_KEY) ||
+    sessionStorage.getItem(ADMIN_USER_KEY) ||
+    'Comité Directivo WIC Colombia'
+  );
+}
+
+export function saveAdminSession(token: string, userName: string, remember: boolean): void {
+  if (typeof window === 'undefined') return;
+  clearAdminSession();
+  const storage = remember ? localStorage : sessionStorage;
+  storage.setItem(ADMIN_TOKEN_KEY, token);
+  storage.setItem(ADMIN_SESSION_KEY, 'true');
+  storage.setItem(ADMIN_USER_KEY, userName);
+}
+
+export function clearAdminSession(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(ADMIN_TOKEN_KEY);
+  localStorage.removeItem(ADMIN_SESSION_KEY);
+  localStorage.removeItem(ADMIN_USER_KEY);
+  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  sessionStorage.removeItem(ADMIN_USER_KEY);
+}
+
+function getAdminAuthHeaders(): Record<string, string> {
+  const token = getAdminToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function notifyUnauthorizedIfNeeded(res: Response): void {
+  if (res.status === 401 && typeof window !== 'undefined') {
+    clearAdminSession();
+    window.dispatchEvent(new CustomEvent('wic-admin-unauthorized'));
+  }
+}
 
 async function fetchWithTimeout(url: string, options: RequestInit = {}, timeout = FETCH_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
@@ -25,7 +82,7 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeout 
       ...options,
       signal: controller.signal,
       headers: {
-        'Accept': 'application/json',
+        Accept: 'application/json',
         ...(options.headers || {}),
       },
     });
@@ -47,10 +104,6 @@ export interface OptimizeOptions {
   quality?: number;
 }
 
-/**
- * Optimiza cualquier archivo de imagen (JPEG, PNG, HEIC, etc.) a formato WebP ligero.
- * Reduce el peso en más del 85-95% manteniendo la nitidez visual en cualquier pantalla.
- */
 export async function optimizeImageForWeb(
   file: File,
   options: OptimizeOptions = {}
@@ -67,7 +120,6 @@ export async function optimizeImageForWeb(
         let width = img.width;
         let height = img.height;
 
-        // Escalar proporcionalmente si excede las dimensiones máximas
         if (width > maxWidth || height > maxHeight) {
           const ratio = Math.min(maxWidth / width, maxHeight / height);
           width = Math.round(width * ratio);
@@ -83,12 +135,10 @@ export async function optimizeImageForWeb(
           return reject(new Error('Canvas 2D no disponible'));
         }
 
-        // Suavizado bicúbico de alta calidad
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Exportar a WebP (con fallback a JPEG si no lo soporta el navegador)
         let base64 = canvas.toDataURL('image/webp', quality);
         if (!base64.startsWith('data:image/webp')) {
           base64 = canvas.toDataURL('image/jpeg', quality);
@@ -110,9 +160,6 @@ export async function optimizeImageForWeb(
   });
 }
 
-/**
- * Sube una imagen optimizada al servidor HostGator y devuelve su URL pública permanente.
- */
 export async function uploadImageToServer(
   fileOrBase64: File | string,
   folder: 'socias' | 'articulos' | 'eventos' = 'articulos'
@@ -130,12 +177,20 @@ export async function uploadImageToServer(
     base64ToSend = opt.base64;
   }
 
-  const res = await fetchWithTimeout(`${API_BASE_URL}/upload`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ image: base64ToSend, folder }),
-  }, 12000);
+  const res = await fetchWithTimeout(
+    `${API_BASE_URL}/upload`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAdminAuthHeaders(),
+      },
+      body: JSON.stringify({ image: base64ToSend, folder }),
+    },
+    12000
+  );
 
+  notifyUnauthorizedIfNeeded(res);
   const body = await res.json();
   if (!res.ok || !body.success) {
     throw new Error(body?.error?.message || 'Error al subir la imagen al servidor');
@@ -174,17 +229,24 @@ export async function saveSocia(
   const url = isUpdate ? `${API_BASE_URL}/socias/${encodeURIComponent(targetId)}` : `${API_BASE_URL}/socias`;
   const method = isUpdate ? 'PUT' : 'POST';
 
-  // Al crear un nuevo registro, omitimos IDs sintéticos (mem-...) para que el backend genere un slug limpio a partir del nombre
   const payload = isUpdate
     ? sociaData
     : { ...sociaData, id: undefined, slug: sociaData.slug && !sociaData.slug.startsWith('mem-') ? sociaData.slug : undefined };
 
-  const res = await fetchWithTimeout(url, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  }, 12000);
+  const res = await fetchWithTimeout(
+    url,
+    {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAdminAuthHeaders(),
+      },
+      body: JSON.stringify(payload),
+    },
+    12000
+  );
 
+  notifyUnauthorizedIfNeeded(res);
   const body = await res.json();
   if (!res.ok || !body.success) {
     throw new Error(body?.error?.message || 'Error al guardar el miembro en la base de datos');
@@ -196,7 +258,9 @@ export async function saveSocia(
 export async function deleteSocia(idOrSlug: string | number): Promise<void> {
   const res = await fetchWithTimeout(`${API_BASE_URL}/socias/${encodeURIComponent(String(idOrSlug))}`, {
     method: 'DELETE',
+    headers: getAdminAuthHeaders(),
   });
+  notifyUnauthorizedIfNeeded(res);
   const body = await res.json();
   if (!res.ok || !body.success) {
     throw new Error(body?.error?.message || 'Error al eliminar el miembro de la base de datos');
@@ -225,9 +289,13 @@ function normalizeArticleFromApi(a: any): any {
 
 export async function getArticulos(includeAll = false): Promise<any[]> {
   try {
-    const sep = includeAll ? `?all=1&_t=${Date.now()}` : `?_t=${Date.now()}`;
+    const canRequestAll = includeAll && Boolean(getAdminToken());
+    const sep = canRequestAll ? `?all=1&_t=${Date.now()}` : `?_t=${Date.now()}`;
     const url = `${API_BASE_URL}/articulos${sep}`;
-    const res = await fetchWithTimeout(url, { method: 'GET' });
+    const res = await fetchWithTimeout(url, {
+      method: 'GET',
+      headers: canRequestAll ? getAdminAuthHeaders() : {},
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = await res.json();
     if (body.success && Array.isArray(body.data)) {
@@ -261,12 +329,20 @@ export async function saveArticulo(articleData: any, options?: { isNew?: boolean
     bodyParagraph3: articleData.paragraph3 || articleData.bodyParagraph3,
   };
 
-  const res = await fetchWithTimeout(url, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  }, 12000);
+  const res = await fetchWithTimeout(
+    url,
+    {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAdminAuthHeaders(),
+      },
+      body: JSON.stringify(payload),
+    },
+    12000
+  );
 
+  notifyUnauthorizedIfNeeded(res);
   const body = await res.json();
   if (!res.ok || !body.success) {
     throw new Error(body?.error?.message || 'Error al guardar el artículo en la base de datos');
@@ -276,9 +352,11 @@ export async function saveArticulo(articleData: any, options?: { isNew?: boolean
 }
 
 export async function deleteArticulo(idOrSlug: string | number): Promise<void> {
-  const res = await fetchWithTimeout(`${API_BASE_URL}/articulos/${idOrSlug}`, {
+  const res = await fetchWithTimeout(`${API_BASE_URL}/articulos/${encodeURIComponent(String(idOrSlug))}`, {
     method: 'DELETE',
+    headers: getAdminAuthHeaders(),
   });
+  notifyUnauthorizedIfNeeded(res);
   const body = await res.json();
   if (!res.ok || !body.success) {
     throw new Error(body?.error?.message || 'Error al eliminar el artículo de la base de datos');
@@ -286,8 +364,10 @@ export async function deleteArticulo(idOrSlug: string | number): Promise<void> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 4. SOLICITUDES DE ADMISIÓN
+// 4. SOLICITUDES DE ADMISIÓN, OPEN TO WORK Y PROPUESTAS DE ARTÍCULOS
 // ─────────────────────────────────────────────────────────────────────────────
+
+export type SolicitudEstado = 'pendiente' | 'en_revision' | 'aprobada' | 'rechazada';
 
 export interface SolicitudPayload {
   tipo_solicitud: 'afiliacion' | 'opentowork' | 'articulo' | 'contacto';
@@ -303,23 +383,105 @@ export interface SolicitudPayload {
   cv_url?: string;
 }
 
+export interface SolicitudItem {
+  id: number;
+  tipo_solicitud: 'afiliacion' | 'opentowork' | 'articulo';
+  nombre_completo: string;
+  email: string;
+  telefono: string;
+  cargo_actual: string;
+  empresa: string;
+  experiencia_anos: string;
+  plan_interes: string;
+  linkedin_url: string;
+  motivo_postulacion: string;
+  cv_url: string;
+  estado: SolicitudEstado;
+  notas_admin: string;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
 export async function submitSolicitud(payload: SolicitudPayload): Promise<{ success: boolean; message: string }> {
   try {
-    const res = await fetchWithTimeout(`${API_BASE_URL}/solicitudes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+    const res = await fetchWithTimeout(
+      `${API_BASE_URL}/solicitudes`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      10000
+    );
     const body = await res.json();
-    if (body.success) {
-      return { success: true, message: body.message || 'Solicitud enviada exitosamente.' };
+    if (res.ok && body.success) {
+      return {
+        success: true,
+        message: body.data?.message || body.message || 'Solicitud enviada exitosamente.',
+      };
     }
-    return { success: false, message: body.error || 'Error al procesar la solicitud.' };
+    return {
+      success: false,
+      message: body?.error?.message || 'No se pudo procesar tu solicitud. Revisa los datos e inténtalo de nuevo.',
+    };
   } catch {
     return {
-      success: true,
-      message: '¡Solicitud registrada correctamente! Nuestro comité la procesará a la brevedad.',
+      success: false,
+      message: 'No pudimos conectar con el servidor. Verifica tu conexión a internet e inténtalo nuevamente.',
     };
+  }
+}
+
+export async function getSolicitudes(): Promise<{ items: SolicitudItem[]; backendNeedsUpdate?: boolean }> {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/solicitudes?_t=${Date.now()}`, {
+      method: 'GET',
+      headers: getAdminAuthHeaders(),
+    });
+    if (res.status === 405) {
+      return { items: [], backendNeedsUpdate: true };
+    }
+    notifyUnauthorizedIfNeeded(res);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = await res.json();
+    if (body.success && Array.isArray(body.data)) {
+      return { items: body.data as SolicitudItem[] };
+    }
+    return { items: [] };
+  } catch {
+    return { items: [] };
+  }
+}
+
+export async function updateSolicitudEstado(
+  id: number,
+  estado: SolicitudEstado,
+  notas_admin?: string
+): Promise<void> {
+  const res = await fetchWithTimeout(`${API_BASE_URL}/solicitudes/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAdminAuthHeaders(),
+    },
+    body: JSON.stringify({ estado, ...(notas_admin !== undefined ? { notas_admin } : {}) }),
+  });
+  notifyUnauthorizedIfNeeded(res);
+  const body = await res.json();
+  if (!res.ok || !body.success) {
+    throw new Error(body?.error?.message || 'Error al actualizar el estado de la solicitud');
+  }
+}
+
+export async function deleteSolicitud(id: number): Promise<void> {
+  const res = await fetchWithTimeout(`${API_BASE_URL}/solicitudes/${id}`, {
+    method: 'DELETE',
+    headers: getAdminAuthHeaders(),
+  });
+  notifyUnauthorizedIfNeeded(res);
+  const body = await res.json();
+  if (!res.ok || !body.success) {
+    throw new Error(body?.error?.message || 'Error al eliminar la solicitud');
   }
 }
 
@@ -327,20 +489,27 @@ export async function submitSolicitud(payload: SolicitudPayload): Promise<{ succ
 // 5. AUTENTICACIÓN ADMINISTRATIVA CON LA BASE DE DATOS
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function loginAdminApi(email: string, password: string): Promise<{ success: boolean; user?: any; token?: string; error?: string }> {
+export async function loginAdminApi(
+  email: string,
+  password: string
+): Promise<{ success: boolean; user?: any; token?: string; error?: string }> {
   try {
-    const res = await fetchWithTimeout(`${API_BASE_URL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    }, 5000);
+    const res = await fetchWithTimeout(
+      `${API_BASE_URL}/auth/login`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      },
+      7000
+    );
 
     const body = await res.json();
-    if (res.ok && body.success) {
+    if (res.ok && body.success && body.data?.token) {
       return {
         success: true,
         user: body.data.user,
-        token: body.data.token,
+        token: body.data.token as string,
       };
     }
     return {
@@ -352,5 +521,20 @@ export async function loginAdminApi(email: string, password: string): Promise<{ 
       success: false,
       error: err instanceof Error ? err.message : 'Error al conectar con el servidor de autenticación',
     };
+  }
+}
+
+export async function logoutAdminApi(): Promise<void> {
+  try {
+    if (getAdminToken()) {
+      await fetchWithTimeout(`${API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        headers: getAdminAuthHeaders(),
+      });
+    }
+  } catch {
+    // Limpiar sesión local aunque falle la red
+  } finally {
+    clearAdminSession();
   }
 }

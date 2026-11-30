@@ -51,7 +51,10 @@ import {
   Heading2,
   Columns2,
   Quote,
-  Type
+  Type,
+  Inbox,
+  Clock,
+  RefreshCw
 } from 'lucide-react';
 import { EventPhotosCarousel } from './EventPhotosCarousel';
 
@@ -98,9 +101,18 @@ import {
   saveArticulo, 
   deleteArticulo, 
   submitSolicitud, 
+  getSolicitudes,
+  updateSolicitudEstado,
+  deleteSolicitud,
   loginAdminApi, 
+  logoutAdminApi,
+  hasValidAdminSession,
+  getStoredAdminUser,
+  saveAdminSession,
   optimizeImageForWeb, 
-  uploadImageToServer 
+  uploadImageToServer,
+  type SolicitudItem,
+  type SolicitudEstado
 } from './services/api';
 import './index.css';
 
@@ -384,35 +396,7 @@ const DEFAULT_ARTICLES: Article[] = [
   }
 ];
 
-export interface AdminUser {
-  email: string;
-  passwordHash: string;
-  name: string;
-  role: string;
-}
-
-export const AUTHORIZED_ADMINS: AdminUser[] = [
-  {
-    email: 'direccion.seguridad@wiccolombia.com',
-    passwordHash: '242585c476e2a7003c6ede94360995cc7ac4d7a1fb4036cfe5be04440f7838b6',
-    name: 'Comité Directivo WIC Colombia',
-    role: 'Super Administrador'
-  }
-];
-
-async function verifyPassword(password: string, expectedHash: string): Promise<boolean> {
-  try {
-    const enc = new TextEncoder();
-    const data = enc.encode("wic_colombia_salt_2026_" + password);
-    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const computedHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    return computedHash === expectedHash;
-  } catch (err) {
-    console.error("Error al verificar credenciales:", err);
-    return false;
-  }
-}
+// Autenticación 100% validada en servidor (MySQL + sesiones_admin Bearer Token)
 
 // ── ENRUTAMIENTO SEO: cada sección tiene su propia URL, título y descripción ──
 type AppTab = 'inicio' | 'miembros' | 'eventos' | 'contenido' | 'opentowork' | 'login' | '404' | 'unete';
@@ -714,10 +698,10 @@ export function App() {
 
   const [articlesLoaded, setArticlesLoaded] = useState(false);
 
-  // Sincronizar artículos del blog desde la API de HostGator (con fallback resiliente)
+  // Sincronizar artículos públicos del blog desde la API de HostGator (sin exponer borradores al público)
   useEffect(() => {
     let isMounted = true;
-    getArticulos(true).then(data => {
+    getArticulos(false).then(data => {
       if (isMounted && Array.isArray(data) && data.length > 0) {
         setArticlesList(data);
       }
@@ -864,86 +848,95 @@ export function App() {
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('wic_admin_session') === 'true' || sessionStorage.getItem('wic_admin_session') === 'true';
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => hasValidAdminSession());
+  const [currentAdminUser, setCurrentAdminUser] = useState<string>(() => getStoredAdminUser());
+
+  // Estados de Solicitudes y Formularios Públicos
+  const [solicitudesList, setSolicitudesList] = useState<SolicitudItem[]>([]);
+  const [isLoadingSolicitudes, setIsLoadingSolicitudes] = useState(false);
+  const [solicitudesBackendPending, setSolicitudesBackendPending] = useState(false);
+  const [solicitudesFilter, setSolicitudesFilter] = useState<'todas' | 'pendientes' | 'afiliacion' | 'opentowork' | 'articulo'>('todas');
+  const [confirmDeleteSolicitudId, setConfirmDeleteSolicitudId] = useState<number | null>(null);
+  const [updatingSolicitudId, setUpdatingSolicitudId] = useState<number | null>(null);
+  const [isSubmittingArticleForm, setIsSubmittingArticleForm] = useState(false);
+  const [isSubmittingOtwForm, setIsSubmittingOtwForm] = useState(false);
+  const [isSubmittingUneteForm, setIsSubmittingUneteForm] = useState(false);
+  const [otwQuickEmail, setOtwQuickEmail] = useState('');
+  const [isSubmittingOtwQuick, setIsSubmittingOtwQuick] = useState(false);
+
+  const refreshSolicitudes = async () => {
+    if (!hasValidAdminSession()) return;
+    setIsLoadingSolicitudes(true);
+    try {
+      const res = await getSolicitudes();
+      setSolicitudesList(res.items);
+      setSolicitudesBackendPending(Boolean(res.backendNeedsUpdate));
+    } finally {
+      setIsLoadingSolicitudes(false);
     }
-    return false;
-  });
-  const [currentAdminUser, setCurrentAdminUser] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('wic_admin_user') || sessionStorage.getItem('wic_admin_user') || 'Dirección General WIC';
-    }
-    return 'Dirección General WIC';
-  });
+  };
+
+  // Al autenticarse en Admin Portal, cargar borradores y bandeja de solicitudes
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    getArticulos(true).then(data => {
+      if (Array.isArray(data) && data.length > 0) {
+        setArticlesList(data);
+      }
+    }).catch(() => {});
+    refreshSolicitudes();
+  }, [isLoggedIn]);
+
+  // Cerrar sesión automáticamente si el servidor invalida o expira el token Bearer
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setIsLoggedIn(false);
+      setAdminToast({
+        title: 'Sesión expirada',
+        subtitle: 'Por seguridad, vuelve a iniciar sesión en el Admin Portal.',
+        type: 'error',
+      });
+    };
+    window.addEventListener('wic-admin-unauthorized', onUnauthorized);
+    return () => window.removeEventListener('wic-admin-unauthorized', onUnauthorized);
+  }, []);
 
   const handleLogout = () => {
     setIsLoggedIn(false);
     setLoginPassword('');
     setLoginError('');
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('wic_admin_session');
-      localStorage.removeItem('wic_admin_user');
-      sessionStorage.removeItem('wic_admin_session');
-      sessionStorage.removeItem('wic_admin_user');
-    }
+    logoutAdminApi().catch(() => {});
   };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
+    setIsLoggingIn(true);
 
     const trimmedEmail = loginEmail.trim().toLowerCase();
 
-    // 1. Intentar autenticación segura contra la base de datos MySQL de HostGator
     try {
       const apiAuth = await loginAdminApi(trimmedEmail, loginPassword);
-      if (apiAuth.success) {
-        const userName = apiAuth.user?.nombre || 'Comité Directivo WIC Colombia';
-        if (rememberMe) {
-          localStorage.setItem('wic_admin_session', 'true');
-          localStorage.setItem('wic_admin_user', userName);
-        } else {
-          sessionStorage.setItem('wic_admin_session', 'true');
-          sessionStorage.setItem('wic_admin_user', userName);
-        }
+      if (apiAuth.success && apiAuth.token) {
+        const userName = apiAuth.user?.name || apiAuth.user?.nombre || 'Comité Directivo WIC Colombia';
+        saveAdminSession(apiAuth.token, userName, rememberMe);
         setCurrentAdminUser(userName);
         setIsLoggedIn(true);
         setLoginError('');
         setLoginPassword('');
         return;
       }
+      setLoginError(apiAuth.error || 'Credenciales incorrectas. Verifique el correo y la contraseña autorizados para WIC Colombia.');
     } catch {
-      // Continuar al fallback local
+      setLoginError('No se pudo conectar con el servidor de autenticación. Intente nuevamente.');
+    } finally {
+      setIsLoggingIn(false);
     }
-
-    // 2. Respaldo local de seguridad
-    const foundAdmin = AUTHORIZED_ADMINS.find(
-      admin => admin.email.toLowerCase() === trimmedEmail
-    );
-
-    if (foundAdmin) {
-      const isValid = await verifyPassword(loginPassword, foundAdmin.passwordHash);
-      if (isValid) {
-        if (rememberMe) {
-          localStorage.setItem('wic_admin_session', 'true');
-          localStorage.setItem('wic_admin_user', foundAdmin.name);
-        } else {
-          sessionStorage.setItem('wic_admin_session', 'true');
-          sessionStorage.setItem('wic_admin_user', foundAdmin.name);
-        }
-        setCurrentAdminUser(foundAdmin.name);
-        setIsLoggedIn(true);
-        setLoginError('');
-        setLoginPassword('');
-        return;
-      }
-    }
-    setLoginError('Credenciales incorrectas. Verifique el correo y la contraseña autorizados para WIC Colombia.');
   };
   const [isScrolled, setIsScrolled] = useState(false);
-  const [adminSubTab, setAdminSubTab] = useState<'dashboard' | 'blog-list' | 'blog-editor' | 'members-list' | 'member-editor'>('dashboard');
+  const [adminSubTab, setAdminSubTab] = useState<'dashboard' | 'blog-list' | 'blog-editor' | 'members-list' | 'member-editor' | 'solicitudes'>('dashboard');
   const [memberPhoto, setMemberPhoto] = useState<string | null>(null);
   
   // Estado para edición o creación de miembro con soporte completo de tags y campos
@@ -964,6 +957,7 @@ export function App() {
     setConfirmDeleteMemberId(null);
     setConfirmDeleteArticleId(null);
     setConfirmDeleteInEditor(false);
+    setConfirmDeleteSolicitudId(null);
   }, [adminSubTab]);
 
   const showAdminToast = (title: string, subtitle?: string, type: 'success' | 'error' = 'success') => {
@@ -4791,7 +4785,28 @@ export function App() {
                         </p>
                       </div>
                     ) : (
-                      <form onSubmit={(e) => { e.preventDefault(); setArticleFormSubmitted(true); }} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (isSubmittingArticleForm) return;
+                          setIsSubmittingArticleForm(true);
+                          const res = await submitSolicitud({
+                            tipo_solicitud: 'articulo',
+                            nombre_completo: articleFormData.name,
+                            email: articleFormData.email,
+                            motivo_postulacion: articleFormData.message,
+                          });
+                          setIsSubmittingArticleForm(false);
+                          if (res.success) {
+                            setArticleFormSubmitted(true);
+                            setArticleFormData({ name: '', email: '', message: '' });
+                            if (isLoggedIn) refreshSolicitudes();
+                          } else {
+                            showAdminToast('No se pudo enviar tu propuesta', res.message, 'error');
+                          }
+                        }}
+                        style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
+                      >
                         <div>
                           <input 
                             type="text" 
@@ -4855,6 +4870,7 @@ export function App() {
 
                         <button 
                           type="submit"
+                          disabled={isSubmittingArticleForm}
                           style={{
                             backgroundColor: '#af1daa',
                             color: '#FFFFFF',
@@ -4864,12 +4880,13 @@ export function App() {
                             fontSize: '0.85rem',
                             letterSpacing: '1px',
                             borderRadius: '9999px !important',
-                            cursor: 'pointer',
+                            cursor: isSubmittingArticleForm ? 'wait' : 'pointer',
+                            opacity: isSubmittingArticleForm ? 0.75 : 1,
                             marginTop: '0.5rem',
                             boxShadow: '0 4px 15px rgba(175, 29, 170, 0.25)'
                           }}
                         >
-                          ENVIAR SOLICITUD
+                          {isSubmittingArticleForm ? 'ENVIANDO...' : 'ENVIAR SOLICITUD'}
                         </button>
                       </form>
                     )}
@@ -5508,10 +5525,35 @@ export function App() {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%' }}>
-                  <form onSubmit={(e) => { e.preventDefault(); showAdminToast('¡Gracias por tu interés!', 'Nos contactaremos contigo a la brevedad.', 'success'); }} style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', width: '100%' }}>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (isSubmittingOtwQuick || !otwQuickEmail.trim()) return;
+                      setIsSubmittingOtwQuick(true);
+                      const cleanEmail = otwQuickEmail.trim();
+                      const inferredName = cleanEmail.split('@')[0].replace(/[._-]+/g, ' ');
+                      const res = await submitSolicitud({
+                        tipo_solicitud: 'opentowork',
+                        nombre_completo: inferredName || 'Interesada Open to Work',
+                        email: cleanEmail,
+                        motivo_postulacion: 'Solicitud rápida de contacto para publicar práctica legal o bufete en Open to Work.',
+                      });
+                      setIsSubmittingOtwQuick(false);
+                      if (res.success) {
+                        setOtwQuickEmail('');
+                        showAdminToast('¡Solicitud registrada!', 'Nuestro equipo se pondrá en contacto contigo a la brevedad.', 'success');
+                        if (isLoggedIn) refreshSolicitudes();
+                      } else {
+                        showAdminToast('No se pudo registrar tu correo', res.message, 'error');
+                      }
+                    }}
+                    style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', width: '100%' }}
+                  >
                     <input 
                       type="email"
                       required
+                      value={otwQuickEmail}
+                      onChange={(e) => setOtwQuickEmail(e.target.value)}
                       placeholder="correo@corporativo.com"
                       style={{
                         flex: '1 1 200px',
@@ -5823,9 +5865,25 @@ export function App() {
                     </div>
                   ) : (
                     <form 
-                      onSubmit={(e) => {
+                      onSubmit={async (e) => {
                         e.preventDefault();
-                        setOpenToWorkFormSubmitted(true);
+                        if (isSubmittingOtwForm) return;
+                        setIsSubmittingOtwForm(true);
+                        const res = await submitSolicitud({
+                          tipo_solicitud: 'opentowork',
+                          nombre_completo: openToWorkFormData.name,
+                          email: openToWorkFormData.email,
+                          cargo_actual: openToWorkFormData.role,
+                          motivo_postulacion: openToWorkFormData.details || `Especialidad / Servicios: ${openToWorkFormData.role}`,
+                        });
+                        setIsSubmittingOtwForm(false);
+                        if (res.success) {
+                          setOpenToWorkFormSubmitted(true);
+                          setOpenToWorkFormData({ name: '', email: '', role: '', details: '' });
+                          if (isLoggedIn) refreshSolicitudes();
+                        } else {
+                          showAdminToast('No se pudo enviar tu solicitud', res.message, 'error');
+                        }
                       }}
                       style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
                     >
@@ -5900,6 +5958,7 @@ export function App() {
 
                       <button
                         type="submit"
+                        disabled={isSubmittingOtwForm}
                         style={{
                           backgroundColor: '#af1daa',
                           color: '#FFFFFF',
@@ -5908,12 +5967,13 @@ export function App() {
                           borderRadius: '8px',
                           fontWeight: '700',
                           fontSize: '0.9rem',
-                          cursor: 'pointer',
+                          cursor: isSubmittingOtwForm ? 'wait' : 'pointer',
+                          opacity: isSubmittingOtwForm ? 0.75 : 1,
                           marginTop: '0.5rem',
                           boxShadow: '0 4px 15px rgba(175, 29, 170, 0.4)'
                         }}
                       >
-                        Enviar solicitud a WIC Colombia
+                        {isSubmittingOtwForm ? 'Enviando solicitud...' : 'Enviar solicitud a WIC Colombia'}
                       </button>
                     </form>
                   )}
@@ -6638,10 +6698,11 @@ export function App() {
                   </div>
                 ) : (
                   <form 
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                       e.preventDefault();
-                      setUneteFormSubmitted(true);
-                      submitSolicitud({
+                      if (isSubmittingUneteForm) return;
+                      setIsSubmittingUneteForm(true);
+                      const res = await submitSolicitud({
                         tipo_solicitud: 'afiliacion',
                         nombre_completo: uneteFormData.name,
                         email: uneteFormData.email,
@@ -6650,7 +6711,14 @@ export function App() {
                         plan_interes: uneteFormData.plan,
                         experiencia_anos: uneteFormData.experience,
                         linkedin_url: uneteFormData.linkedin,
-                      }).catch(() => {});
+                      });
+                      setIsSubmittingUneteForm(false);
+                      if (res.success) {
+                        setUneteFormSubmitted(true);
+                        if (isLoggedIn) refreshSolicitudes();
+                      } else {
+                        showAdminToast('No se pudo enviar tu postulación', res.message, 'error');
+                      }
                     }}
                     style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
                   >
@@ -6821,6 +6889,7 @@ export function App() {
 
                     <button
                       type="submit"
+                      disabled={isSubmittingUneteForm}
                       style={{
                         backgroundColor: '#af1daa',
                         color: '#FFFFFF',
@@ -6829,7 +6898,8 @@ export function App() {
                         borderRadius: '9999px',
                         fontWeight: '700',
                         fontSize: '0.95rem',
-                        cursor: 'pointer',
+                        cursor: isSubmittingUneteForm ? 'wait' : 'pointer',
+                        opacity: isSubmittingUneteForm ? 0.75 : 1,
                         marginTop: '0.5rem',
                         boxShadow: '0 4px 18px rgba(175, 29, 170, 0.4)',
                         display: 'flex',
@@ -6838,10 +6908,10 @@ export function App() {
                         gap: '0.5rem',
                         transition: 'all 0.25s ease'
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
+                      onMouseEnter={(e) => { if (!isSubmittingUneteForm) e.currentTarget.style.transform = 'scale(1.02)'; }}
                       onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
                     >
-                      SOLICITAR MI INGRESO A WIC COLOMBIA <ArrowRight size={18} />
+                      {isSubmittingUneteForm ? 'ENVIANDO POSTULACIÓN...' : <>SOLICITAR MI INGRESO A WIC COLOMBIA <ArrowRight size={18} /></>}
                     </button>
 
                     <div style={{ 
@@ -6980,6 +7050,52 @@ export function App() {
                       onMouseLeave={(e) => { if (adminSubTab !== 'blog-list' && adminSubTab !== 'blog-editor') { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#475569'; } }}
                     >
                       <BookOpen size={18} /> Blog
+                    </button>
+
+                    {/* BOTÓN SOLICITUDES */}
+                    <button 
+                      onClick={() => {
+                        setAdminSubTab('solicitudes');
+                        refreshSolicitudes();
+                      }}
+                      style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'space-between',
+                        gap: '0.75rem', 
+                        width: '100%', 
+                        padding: '0.75rem 1rem', 
+                        backgroundColor: adminSubTab === 'solicitudes' ? '#af1daa' : 'transparent', 
+                        color: adminSubTab === 'solicitudes' ? '#FFFFFF' : '#475569', 
+                        border: 'none', 
+                        borderRadius: '8px', 
+                        fontWeight: '700',
+                        fontSize: '0.85rem',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        boxShadow: adminSubTab === 'solicitudes' ? '0 4px 14px rgba(175, 29, 170, 0.3)' : 'none',
+                        transition: 'all 0.2s ease'
+                      }}
+                      onMouseEnter={(e) => { if (adminSubTab !== 'solicitudes') { e.currentTarget.style.backgroundColor = 'rgba(175, 29, 170, 0.08)'; e.currentTarget.style.color = '#af1daa'; } }}
+                      onMouseLeave={(e) => { if (adminSubTab !== 'solicitudes') { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#475569'; } }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <Inbox size={18} /> Solicitudes
+                      </span>
+                      {solicitudesList.filter(s => s.estado === 'pendiente').length > 0 && (
+                        <span style={{
+                          backgroundColor: adminSubTab === 'solicitudes' ? '#FFFFFF' : '#af1daa',
+                          color: adminSubTab === 'solicitudes' ? '#af1daa' : '#FFFFFF',
+                          fontSize: '0.7rem',
+                          fontWeight: '800',
+                          padding: '0.12rem 0.5rem',
+                          borderRadius: '9999px',
+                          minWidth: '20px',
+                          textAlign: 'center'
+                        }}>
+                          {solicitudesList.filter(s => s.estado === 'pendiente').length}
+                        </span>
+                      )}
                     </button>
                   </nav>
                 </div>
@@ -8001,6 +8117,393 @@ export function App() {
                   </div>
                 )}
 
+                {/* VISTA SOLICITUDES: BANDEJA DE ADMISIÓN, OPEN TO WORK Y PROPUESTAS EDITORIALES */}
+                {adminSubTab === 'solicitudes' && (() => {
+                  const pendingCount = solicitudesList.filter(s => s.estado === 'pendiente').length;
+                  const afiliacionCount = solicitudesList.filter(s => s.tipo_solicitud === 'afiliacion').length;
+                  const otwAndArtCount = solicitudesList.filter(s => s.tipo_solicitud === 'opentowork' || s.tipo_solicitud === 'articulo').length;
+
+                  const filteredSolicitudes = solicitudesList.filter((item) => {
+                    if (solicitudesFilter === 'pendientes') return item.estado === 'pendiente';
+                    if (solicitudesFilter === 'afiliacion') return item.tipo_solicitud === 'afiliacion';
+                    if (solicitudesFilter === 'opentowork') return item.tipo_solicitud === 'opentowork';
+                    if (solicitudesFilter === 'articulo') return item.tipo_solicitud === 'articulo';
+                    return true;
+                  });
+
+                  const tipoBadgeMap: Record<SolicitudItem['tipo_solicitud'], { label: string; bg: string; color: string }> = {
+                    afiliacion: { label: 'AFILIACIÓN WIC', bg: 'rgba(175, 29, 170, 0.1)', color: '#af1daa' },
+                    opentowork: { label: 'OPEN TO WORK', bg: 'rgba(15, 23, 42, 0.08)', color: '#0F172A' },
+                    articulo: { label: 'PROPUESTA BLOG', bg: 'rgba(37, 99, 235, 0.1)', color: '#1D4ED8' },
+                  };
+
+                  const estadoBadgeMap: Record<SolicitudEstado, { label: string; bg: string; color: string; dot: string }> = {
+                    pendiente: { label: 'PENDIENTE', bg: '#FEF3C7', color: '#92400E', dot: '#F59E0B' },
+                    en_revision: { label: 'EN REVISIÓN', bg: '#DBEAFE', color: '#1E40AF', dot: '#3B82F6' },
+                    aprobada: { label: 'ATENDIDA / APROBADA', bg: 'rgba(34, 197, 94, 0.12)', color: '#166534', dot: '#22C55E' },
+                    rechazada: { label: 'DESCARTADA', bg: '#FEE2E2', color: '#991B1B', dot: '#EF4444' },
+                  };
+
+                  return (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+                        <div>
+                          <h1 style={{ color: '#1E1B4B', fontSize: '2.5rem', fontFamily: "'Montserrat', sans-serif", fontWeight: '800', marginBottom: '0.25rem' }}>
+                            Solicitudes & Postulaciones
+                          </h1>
+                          <p style={{ color: '#64748B', fontSize: '0.95rem', margin: 0 }}>
+                            Bandeja centralizada de postulaciones de membresía, Open to Work y propuestas de artículos.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={refreshSolicitudes}
+                          disabled={isLoadingSolicitudes}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            padding: '0.7rem 1.25rem',
+                            backgroundColor: '#FFFFFF',
+                            color: '#1E1B4B',
+                            border: '1px solid rgba(175, 29, 170, 0.25)',
+                            borderRadius: '8px',
+                            fontWeight: '700',
+                            fontSize: '0.82rem',
+                            cursor: isLoadingSolicitudes ? 'wait' : 'pointer',
+                            boxShadow: '0 2px 8px rgba(175, 29, 170, 0.06)'
+                          }}
+                        >
+                          <RefreshCw size={15} /> {isLoadingSolicitudes ? 'Actualizando...' : 'Actualizar bandeja'}
+                        </button>
+                      </div>
+
+                      {solicitudesBackendPending && (
+                        <div style={{
+                          backgroundColor: '#FFFBEB',
+                          border: '1px solid #FDE68A',
+                          borderRadius: '10px',
+                          padding: '1rem 1.25rem',
+                          marginBottom: '1.5rem',
+                          color: '#92400E',
+                          fontSize: '0.86rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.75rem'
+                        }}>
+                          <AlertTriangle size={18} style={{ color: '#D97706', flexShrink: 0 }} />
+                          <span>
+                            <strong>Actualización pendiente en HostGator:</strong> Las solicitudes se siguen guardando en MySQL, pero para listarlas y cambiar su estado desde aquí debes subir el paquete actualizado del backend en cPanel.
+                          </span>
+                        </div>
+                      )}
+
+                      {/* MÉTRICAS DE SOLICITUDES */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem', marginBottom: '1.75rem', backgroundColor: '#FFFFFF', padding: '1.5rem 1.75rem', borderRadius: '12px', border: '1px solid rgba(175, 29, 170, 0.12)', boxShadow: '0 4px 16px rgba(175, 29, 170, 0.04)' }}>
+                        <div style={{ paddingRight: '1rem', borderRight: '1px solid #E2E8F0' }}>
+                          <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>TOTAL RECIBIDAS</span>
+                          <h2 style={{ fontSize: '2.2rem', color: '#1E1B4B', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{solicitudesList.length}</h2>
+                        </div>
+                        <div style={{ paddingRight: '1rem', borderRight: '1px solid #E2E8F0', paddingLeft: '0.5rem' }}>
+                          <span style={{ color: '#92400E', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>PENDIENTES</span>
+                          <h2 style={{ fontSize: '2.2rem', color: '#D97706', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{pendingCount}</h2>
+                        </div>
+                        <div style={{ paddingRight: '1rem', borderRight: '1px solid #E2E8F0', paddingLeft: '0.5rem' }}>
+                          <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>POSTULACIONES WIC</span>
+                          <h2 style={{ fontSize: '2.2rem', color: '#af1daa', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{afiliacionCount}</h2>
+                        </div>
+                        <div style={{ paddingLeft: '0.5rem' }}>
+                          <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '800', letterSpacing: '0.5px' }}>OPEN TO WORK & BLOG</span>
+                          <h2 style={{ fontSize: '2.2rem', color: '#1D4ED8', marginTop: '0.25rem', marginBottom: 0, fontWeight: '800', fontFamily: "'Montserrat', sans-serif" }}>{otwAndArtCount}</h2>
+                        </div>
+                      </div>
+
+                      {/* FILTROS */}
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+                        {([
+                          { key: 'todas', label: `Todas (${solicitudesList.length})` },
+                          { key: 'pendientes', label: `Pendientes (${pendingCount})` },
+                          { key: 'afiliacion', label: 'Afiliación WIC' },
+                          { key: 'opentowork', label: 'Open to Work' },
+                          { key: 'articulo', label: 'Propuestas Blog' },
+                        ] as const).map((tab) => {
+                          const active = solicitudesFilter === tab.key;
+                          return (
+                            <button
+                              key={tab.key}
+                              type="button"
+                              onClick={() => setSolicitudesFilter(tab.key)}
+                              style={{
+                                padding: '0.5rem 1rem',
+                                borderRadius: '9999px',
+                                border: active ? '1px solid #af1daa' : '1px solid #E2E8F0',
+                                backgroundColor: active ? '#af1daa' : '#FFFFFF',
+                                color: active ? '#FFFFFF' : '#475569',
+                                fontWeight: '700',
+                                fontSize: '0.78rem',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s ease'
+                              }}
+                            >
+                              {tab.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* LISTADO */}
+                      {filteredSolicitudes.length === 0 ? (
+                        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid rgba(175, 29, 170, 0.12)', padding: '3rem 2rem', textAlign: 'center', color: '#64748B' }}>
+                          <Inbox size={38} style={{ color: '#CBD5E1', marginBottom: '0.75rem' }} />
+                          <h3 style={{ color: '#1E1B4B', fontSize: '1.1rem', fontWeight: '700', marginBottom: '0.35rem' }}>
+                            {isLoadingSolicitudes ? 'Cargando solicitudes...' : 'No hay solicitudes en esta vista'}
+                          </h3>
+                          <p style={{ fontSize: '0.88rem', margin: 0 }}>
+                            Cuando alguien envíe un formulario en Únete a WIC, Open to Work o Contenidos aparecerá aquí automáticamente.
+                          </p>
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                          {filteredSolicitudes.map((sol) => {
+                            const tBadge = tipoBadgeMap[sol.tipo_solicitud] || tipoBadgeMap.afiliacion;
+                            const sBadge = estadoBadgeMap[sol.estado] || estadoBadgeMap.pendiente;
+                            const cleanPhone = (sol.telefono || '').replace(/[^\d+]/g, '');
+                            const cleanWa = cleanPhone.replace(/^\+/, '');
+                            const isConfirmingDel = confirmDeleteSolicitudId === sol.id;
+                            const isUpdating = updatingSolicitudId === sol.id;
+
+                            return (
+                              <div
+                                key={sol.id}
+                                style={{
+                                  backgroundColor: isConfirmingDel ? '#FEF2F2' : '#FFFFFF',
+                                  borderRadius: '12px',
+                                  border: isConfirmingDel ? '1px solid #FECACA' : '1px solid rgba(175, 29, 170, 0.12)',
+                                  padding: '1.35rem 1.5rem',
+                                  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.03)',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '0.9rem'
+                                }}
+                              >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
+                                  <div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                                      <span style={{ backgroundColor: tBadge.bg, color: tBadge.color, padding: '0.2rem 0.6rem', borderRadius: '6px', fontSize: '0.68rem', fontWeight: '800', letterSpacing: '0.5px' }}>
+                                        {tBadge.label}
+                                      </span>
+                                      <span style={{ backgroundColor: sBadge.bg, color: sBadge.color, padding: '0.2rem 0.65rem', borderRadius: '9999px', fontSize: '0.68rem', fontWeight: '800', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: sBadge.dot }} />
+                                        {sBadge.label}
+                                      </span>
+                                      {sol.created_at && (
+                                        <span style={{ color: '#94A3B8', fontSize: '0.76rem', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                                          <Clock size={13} /> {formatShortDateEs(sol.created_at)}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#1E1B4B', margin: 0 }}>
+                                      {sol.nombre_completo}
+                                    </h3>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.9rem', marginTop: '0.35rem', fontSize: '0.83rem', color: '#475569' }}>
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                        <Mail size={14} style={{ color: '#af1daa' }} /> {sol.email}
+                                      </span>
+                                      {sol.telefono && (
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                          <Phone size={14} style={{ color: '#af1daa' }} /> {sol.telefono}
+                                        </span>
+                                      )}
+                                      {sol.empresa && (
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                          <Building2 size={14} style={{ color: '#64748B' }} /> {sol.empresa}
+                                        </span>
+                                      )}
+                                      {sol.cargo_actual && (
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                          <Briefcase size={14} style={{ color: '#64748B' }} /> {sol.cargo_actual}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* CONTROLES DE ESTADO Y ACCIONES */}
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                                    <select
+                                      disabled={isUpdating}
+                                      value={sol.estado}
+                                      onChange={async (e) => {
+                                        const nextEstado = e.target.value as SolicitudEstado;
+                                        setUpdatingSolicitudId(sol.id);
+                                        try {
+                                          await updateSolicitudEstado(sol.id, nextEstado);
+                                          setSolicitudesList(prev => prev.map(item => item.id === sol.id ? { ...item, estado: nextEstado } : item));
+                                          showAdminToast('Estado actualizado', `Solicitud de ${sol.nombre_completo} marcada como ${estadoBadgeMap[nextEstado].label.toLowerCase()}.`, 'success');
+                                        } catch (err) {
+                                          showAdminToast('No se pudo actualizar', err instanceof Error ? err.message : 'Error de conexión', 'error');
+                                        } finally {
+                                          setUpdatingSolicitudId(null);
+                                        }
+                                      }}
+                                      style={{
+                                        padding: '0.45rem 0.75rem',
+                                        borderRadius: '8px',
+                                        border: '1px solid #CBD5E1',
+                                        backgroundColor: '#FFFFFF',
+                                        color: '#1E1B4B',
+                                        fontWeight: '700',
+                                        fontSize: '0.78rem',
+                                        cursor: isUpdating ? 'wait' : 'pointer',
+                                        outline: 'none'
+                                      }}
+                                    >
+                                      <option value="pendiente">Estado: Pendiente</option>
+                                      <option value="en_revision">Estado: En revisión</option>
+                                      <option value="aprobada">Estado: Atendida / Aprobada</option>
+                                      <option value="rechazada">Estado: Descartada</option>
+                                    </select>
+
+                                    <a
+                                      href={`mailto:${encodeURIComponent(sol.email)}?subject=${encodeURIComponent('WIC Colombia — Respuesta a tu solicitud')}`}
+                                      style={{
+                                        padding: '0.45rem 0.8rem',
+                                        borderRadius: '8px',
+                                        backgroundColor: 'rgba(175, 29, 170, 0.08)',
+                                        color: '#af1daa',
+                                        fontWeight: '700',
+                                        fontSize: '0.76rem',
+                                        textDecoration: 'none',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '0.35rem'
+                                      }}
+                                    >
+                                      <Mail size={14} /> Correo
+                                    </a>
+
+                                    {cleanWa.length >= 7 && (
+                                      <a
+                                        href={`https://wa.me/${cleanWa}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style={{
+                                          padding: '0.45rem 0.8rem',
+                                          borderRadius: '8px',
+                                          backgroundColor: 'rgba(22, 163, 74, 0.1)',
+                                          color: '#15803D',
+                                          fontWeight: '700',
+                                          fontSize: '0.76rem',
+                                          textDecoration: 'none',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '0.35rem'
+                                        }}
+                                      >
+                                        <WhatsappIcon size={14} /> WhatsApp
+                                      </a>
+                                    )}
+
+                                    {sol.linkedin_url && (
+                                      <a
+                                        href={sol.linkedin_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style={{
+                                          padding: '0.45rem 0.8rem',
+                                          borderRadius: '8px',
+                                          backgroundColor: '#F1F5F9',
+                                          color: '#0F172A',
+                                          fontWeight: '700',
+                                          fontSize: '0.76rem',
+                                          textDecoration: 'none',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '0.35rem'
+                                        }}
+                                      >
+                                        <ExternalLink size={14} /> LinkedIn
+                                      </a>
+                                    )}
+
+                                    {!isConfirmingDel && (
+                                      <button
+                                        type="button"
+                                        title="Eliminar solicitud"
+                                        onClick={() => setConfirmDeleteSolicitudId(sol.id)}
+                                        style={{
+                                          padding: '0.45rem 0.6rem',
+                                          borderRadius: '8px',
+                                          border: '1px solid #E2E8F0',
+                                          backgroundColor: '#FFFFFF',
+                                          color: '#94A3B8',
+                                          cursor: 'pointer',
+                                          display: 'inline-flex',
+                                          alignItems: 'center'
+                                        }}
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {(sol.plan_interes || sol.experiencia_anos || sol.motivo_postulacion) && (
+                                  <div style={{ backgroundColor: '#F8FAFC', borderRadius: '8px', padding: '0.8rem 1rem', fontSize: '0.84rem', color: '#334155', lineHeight: '1.55', border: '1px solid #F1F5F9' }}>
+                                    {(sol.plan_interes || sol.experiencia_anos) && (
+                                      <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', marginBottom: sol.motivo_postulacion ? '0.4rem' : 0, fontSize: '0.79rem', fontWeight: '700', color: '#475569' }}>
+                                        {sol.plan_interes && <span>Plan: <strong style={{ color: '#af1daa' }}>{sol.plan_interes}</strong></span>}
+                                        {sol.experiencia_anos && <span>Experiencia: <strong style={{ color: '#1E1B4B' }}>{sol.experiencia_anos}</strong></span>}
+                                      </div>
+                                    )}
+                                    {sol.motivo_postulacion && (
+                                      <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{sol.motivo_postulacion}</p>
+                                    )}
+                                  </div>
+                                )}
+
+                                {isConfirmingDel && (
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.65rem', flexWrap: 'wrap', paddingTop: '0.35rem', borderTop: '1px solid #FECACA' }}>
+                                    <span style={{ color: '#B91C1C', fontSize: '0.8rem', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                      <AlertTriangle size={15} /> ¿Eliminar definitivamente esta solicitud?
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteSolicitudId(null)}
+                                      style={{ padding: '0.4rem 0.85rem', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#475569', fontSize: '0.76rem', fontWeight: '700', cursor: 'pointer' }}
+                                    >
+                                      Cancelar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isUpdating}
+                                      onClick={async () => {
+                                        setUpdatingSolicitudId(sol.id);
+                                        try {
+                                          await deleteSolicitud(sol.id);
+                                          setSolicitudesList(prev => prev.filter(item => item.id !== sol.id));
+                                          setConfirmDeleteSolicitudId(null);
+                                          showAdminToast('Solicitud eliminada', `El registro de ${sol.nombre_completo} fue eliminado.`, 'success');
+                                        } catch (err) {
+                                          showAdminToast('No se pudo eliminar', err instanceof Error ? err.message : 'Error de conexión', 'error');
+                                        } finally {
+                                          setUpdatingSolicitudId(null);
+                                        }
+                                      }}
+                                      style={{ padding: '0.4rem 0.9rem', borderRadius: '6px', border: 'none', backgroundColor: '#DC2626', color: '#FFFFFF', fontSize: '0.76rem', fontWeight: '700', cursor: 'pointer' }}
+                                    >
+                                      Sí, eliminar
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
                 {/* VISTA 1: DASHBOARD GENERAL (SEGÚN MAQUETA SEGUNDA IMAGEN EXACTA) */}
                 {adminSubTab === 'dashboard' && (
                   <div>
@@ -8046,6 +8549,28 @@ export function App() {
                         <div style={{ color: '#af1daa', fontSize: '0.8rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                           <FileText size={15} />
                           <span>{articlesList.filter(a => a.status !== 'Borrador').length} publicados · {articlesList.filter(a => a.status === 'Borrador').length} en borrador</span>
+                        </div>
+                      </div>
+
+                      {/* MÉTRICA 3: SOLICITUDES Y POSTULACIONES */}
+                      <div
+                        onClick={() => {
+                          setAdminSubTab('solicitudes');
+                          refreshSolicitudes();
+                        }}
+                        style={{ backgroundColor: '#FFFFFF', padding: '2rem', borderRadius: '12px', border: '1px solid rgba(175, 29, 170, 0.12)', boxShadow: '0 4px 16px rgba(175, 29, 170, 0.04)', cursor: 'pointer', transition: 'transform 0.2s ease' }}
+                        onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
+                        onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+                      >
+                        <span style={{ color: '#64748B', fontSize: '0.75rem', fontWeight: '800', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                          SOLICITUDES RECIBIDAS
+                        </span>
+                        <h2 style={{ fontSize: '2.8rem', fontFamily: "'Montserrat', sans-serif", color: '#af1daa', fontWeight: '800', margin: '0.5rem 0' }}>
+                          {solicitudesList.length}
+                        </h2>
+                        <div style={{ color: solicitudesList.some(s => s.estado === 'pendiente') ? '#D97706' : '#15803D', fontSize: '0.8rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <Inbox size={15} />
+                          <span>{solicitudesList.filter(s => s.estado === 'pendiente').length} pendientes de revisión →</span>
                         </div>
                       </div>
 
@@ -10135,6 +10660,7 @@ export function App() {
                     {/* BOTÓN INGRESAR */}
                     <button 
                       type="submit"
+                      disabled={isLoggingIn}
                       style={{ 
                         width: '100%', 
                         padding: '0.9rem', 
@@ -10145,7 +10671,8 @@ export function App() {
                         fontSize: '0.92rem', 
                         fontWeight: '700', 
                         letterSpacing: '1px',
-                        cursor: 'pointer',
+                        cursor: isLoggingIn ? 'wait' : 'pointer',
+                        opacity: isLoggingIn ? 0.75 : 1,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -10153,10 +10680,10 @@ export function App() {
                         boxShadow: '0 4px 14px rgba(175, 29, 170, 0.35)',
                         transition: 'all 0.2s ease'
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#90128c'}
+                      onMouseEnter={(e) => { if (!isLoggingIn) e.currentTarget.style.backgroundColor = '#90128c'; }}
                       onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#af1daa'}
                     >
-                      <LockIcon size={16} /> INGRESAR AL PANEL <span>→</span>
+                      <LockIcon size={16} /> {isLoggingIn ? 'VERIFICANDO ACCESO...' : <>INGRESAR AL PANEL <span>→</span></>}
                     </button>
 
                     {/* PIE DE SEGURIDAD INSTITUCIONAL */}

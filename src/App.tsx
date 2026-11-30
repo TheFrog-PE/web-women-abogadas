@@ -497,6 +497,48 @@ function isPlainLeftClick(e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boo
   return !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
 }
 
+const MONTHS_SHORT_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+const MONTHS_LONG_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+function parseValidDate(input?: string | Date | null): Date {
+  if (!input) return new Date();
+  if (input instanceof Date) return isNaN(input.getTime()) ? new Date() : input;
+  const normalized = input.includes(' ') && !input.includes('T') ? input.replace(' ', 'T') : input;
+  const parsed = new Date(normalized);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+function formatShortDateEs(input?: string | Date | null): string {
+  const d = parseValidDate(input);
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${day} ${MONTHS_SHORT_ES[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function formatLongDateEs(input?: string | Date | null): string {
+  const d = parseValidDate(input);
+  return `${d.getDate()} de ${MONTHS_LONG_ES[d.getMonth()]}, ${d.getFullYear()}`;
+}
+
+function formatLastEditedEs(input?: string | Date | null): string {
+  const d = parseValidDate(input);
+  const now = new Date();
+  const isSameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+
+  let hours = d.getHours();
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12 || 12;
+  const timeStr = `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+
+  if (isSameDay) {
+    return `Hoy, ${timeStr}`;
+  }
+  return `${formatShortDateEs(d)}, ${timeStr}`;
+}
+
 export function App() {
   // Estados reactivos dinámicos con persistencia real en localStorage entre Intranet y Web Pública
   const [membersList, setMembersList] = useState<Member[]>(() => {
@@ -810,6 +852,19 @@ export function App() {
   const [memberIsFounder, setMemberIsFounder] = useState<boolean>(false);
   const [newTagInput, setNewTagInput] = useState<string>('');
   const [isAddingTag, setIsAddingTag] = useState<boolean>(false);
+  const [isSavingMember, setIsSavingMember] = useState<boolean>(false);
+  const [isUploadingMemberPhoto, setIsUploadingMemberPhoto] = useState<boolean>(false);
+  const [adminToast, setAdminToast] = useState<{ title: string; subtitle?: string; type: 'success' | 'error' } | null>(null);
+
+  const showAdminToast = (title: string, subtitle?: string, type: 'success' | 'error' = 'success') => {
+    setAdminToast({ title, subtitle, type });
+  };
+
+  useEffect(() => {
+    if (!adminToast) return;
+    const timer = setTimeout(() => setAdminToast(null), 5000);
+    return () => clearTimeout(timer);
+  }, [adminToast]);
   
   // Estado para edición o creación de artículo
   const [editingArticle, setEditingArticle] = useState<Article | null>(null);
@@ -6756,8 +6811,8 @@ export function App() {
                                   PUBLICADO
                                 </span>
                               </td>
-                              <td style={{ padding: '1rem 0.85rem', color: '#64748B' }}>
-                                Activo
+                              <td style={{ padding: '1rem 0.85rem', color: '#64748B', fontSize: '0.82rem', fontWeight: '600' }}>
+                                {formatShortDateEs(member.createdAt)}
                               </td>
                               <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
                                 <div style={{ display: 'inline-flex', gap: '0.85rem', color: '#64748B' }}>
@@ -6771,9 +6826,17 @@ export function App() {
                                     setAdminSubTab('member-editor');
                                   }} title="Editar" style={{ cursor: 'pointer', transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#af1daa'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Edit2 size={16} /></span>
                                   <span onClick={() => setSelectedMember(member)} title="Ver Perfil" style={{ cursor: 'pointer', transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#af1daa'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Eye size={16} /></span>
-                                  <span onClick={() => {
+                                  <span onClick={async () => {
                                     if (confirm(`¿Seguro que deseas eliminar a ${member.name}?`)) {
-                                      setMembersList(prev => prev.filter(m => m.id !== member.id));
+                                      try {
+                                        await deleteSocia(member.db_id || member.slug || member.id);
+                                        const fresh = await getSocias();
+                                        setMembersList(fresh);
+                                        showAdminToast('Miembro eliminado', `El perfil de ${member.name} fue retirado del directorio.`, 'success');
+                                      } catch (err) {
+                                        console.error("Error al eliminar socia en servidor:", err);
+                                        showAdminToast('No se pudo eliminar el perfil', err instanceof Error ? err.message : 'Error de conexión con el servidor.', 'error');
+                                      }
                                     }
                                   }} title="Eliminar" style={{ cursor: 'pointer', transition: 'color 0.15s ease' }} onMouseEnter={(e) => e.currentTarget.style.color = '#EF4444'} onMouseLeave={(e) => e.currentTarget.style.color = '#64748B'}><Trash2 size={16} /></span>
                                 </div>
@@ -6826,15 +6889,19 @@ export function App() {
                       </div>
                       <div style={{ display: 'flex', gap: '1rem' }}>
                         <button 
-                          onClick={() => {
+                          onClick={async () => {
                             if (editingMember && editingMember.id) {
                               if (confirm(`¿Seguro que deseas eliminar el perfil de ${editingMember.name}?`)) {
-                                setMembersList(prev => prev.filter(m => m.id !== editingMember.id));
-                                deleteSocia(editingMember.id)
-                                  .then(() => getSocias().then(d => setMembersList(d)))
-                                  .catch(err => console.error("Error al eliminar socia en servidor:", err));
-                                alert('Miembro eliminado con éxito.');
-                                setAdminSubTab('members-list');
+                                try {
+                                  await deleteSocia(editingMember.db_id || editingMember.slug || editingMember.id);
+                                  const fresh = await getSocias();
+                                  setMembersList(fresh);
+                                  showAdminToast('Miembro eliminado exitosamente', `El perfil de ${editingMember.name} fue eliminado de la base de datos.`, 'success');
+                                  setAdminSubTab('members-list');
+                                } catch (err) {
+                                  console.error("Error al eliminar socia en servidor:", err);
+                                  showAdminToast('No se pudo eliminar el miembro', err instanceof Error ? err.message : 'Error de conexión con la base de datos.', 'error');
+                                }
                               }
                             } else {
                               setAdminSubTab('members-list');
@@ -6858,66 +6925,94 @@ export function App() {
                           <Trash2 size={16} /> ELIMINAR MIEMBRO
                         </button>
                         <button 
-                          onClick={() => {
+                          disabled={isSavingMember || isUploadingMemberPhoto}
+                          onClick={async () => {
+                            if (isSavingMember) return;
                             const nameInput = (document.getElementById('input-member-name') as HTMLInputElement)?.value;
                             const roleInput = (document.getElementById('input-member-role') as HTMLInputElement)?.value;
                             const bioInput = (document.getElementById('input-member-bio') as HTMLTextAreaElement)?.value;
                             const linkedinInput = (document.getElementById('input-member-linkedin') as HTMLInputElement)?.value;
 
-                            const newName = (nameInput || (editingMember ? editingMember.name : 'NUEVO MIEMBRO')).trim();
+                            const newName = (nameInput || (editingMember ? editingMember.name : '')).trim();
+                            if (!newName) {
+                              showAdminToast('Falta el nombre completo', 'Por favor ingresa el nombre de la socia antes de guardar.', 'error');
+                              return;
+                            }
+
                             const newRole = (roleInput || (editingMember ? editingMember.role : 'SOCIA AFILIADA')).trim();
                             const newBio = (bioInput || (editingMember ? (editingMember.complianceExperience || '') : 'Perfil en actualización...')).trim();
                             const newLinkedin = (linkedinInput || (editingMember ? editingMember.linkedin : 'https://linkedin.com')).trim();
-                            const newPhoto = memberPhoto || (editingMember ? editingMember.photo : '/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp');
+                            let finalPhoto = memberPhoto || (editingMember ? editingMember.photo : '/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp');
                             const finalTags = memberTags.length > 0 ? [...memberTags] : ['Compliance'];
 
-                            const targetId = editingMember?.id || `mem-${Date.now()}`;
-                            const memberPayload: Member = {
-                              id: targetId,
-                              name: newName.toUpperCase(),
-                              role: newRole.toUpperCase(),
-                              sector: editingMember?.sector || 'COMPLIANCE & GOBIERNO CORPORATIVO',
-                              currentCargo: newRole,
-                              complianceExperience: newBio,
-                              profession: editingMember?.profession || 'ABOGADA',
-                              academicBg: editingMember?.academicBg || ['Especialista en Compliance'],
-                              workBg: editingMember?.workBg || [newRole],
-                              linkedin: newLinkedin,
-                              photo: newPhoto,
-                              tags: finalTags,
-                              isFoundingMember: memberIsFounder
-                            };
+                            setIsSavingMember(true);
+                            try {
+                              // Si la foto aún está en base64, subirla primero al servidor para obtener su URL pública permanente
+                              if (finalPhoto.startsWith('data:image/')) {
+                                finalPhoto = await uploadImageToServer(finalPhoto, 'socias');
+                                setMemberPhoto(finalPhoto);
+                              }
 
-                            if (editingMember && editingMember.id) {
-                              setMembersList(prev => prev.map(m => m.id === editingMember.id ? memberPayload : m));
-                            } else {
-                              setMembersList(prev => [memberPayload, ...prev]);
+                              const isNewMember = !editingMember;
+                              const nowIso = new Date().toISOString();
+                              const targetId = editingMember?.id || `new-${Date.now()}`;
+                              const memberPayload: Member = {
+                                id: targetId,
+                                db_id: editingMember?.db_id,
+                                slug: editingMember?.slug,
+                                name: newName.toUpperCase(),
+                                role: newRole.toUpperCase(),
+                                sector: editingMember?.sector || 'COMPLIANCE & GOBIERNO CORPORATIVO',
+                                currentCargo: newRole,
+                                complianceExperience: newBio,
+                                profession: editingMember?.profession || 'ABOGADA',
+                                academicBg: editingMember?.academicBg || ['Especialista en Compliance'],
+                                workBg: editingMember?.workBg || [newRole],
+                                linkedin: newLinkedin,
+                                photo: finalPhoto,
+                                tags: finalTags,
+                                isFoundingMember: memberIsFounder,
+                                createdAt: editingMember?.createdAt || nowIso,
+                                updatedAt: nowIso,
+                              };
+
+                              await saveSocia(memberPayload, { isNew: isNewMember });
+                              const freshSocias = await getSocias();
+                              setMembersList(freshSocias);
+
+                              showAdminToast(
+                                isNewMember ? '¡Se subió el perfil exitosamente!' : '¡Perfil actualizado exitosamente!',
+                                `${newName.toUpperCase()} ya está guardada de forma permanente en la base de datos de WIC.`,
+                                'success'
+                              );
+                              setAdminSubTab('members-list');
+                            } catch (err) {
+                              console.error("Error al persistir socia en MySQL:", err);
+                              showAdminToast(
+                                'Error al guardar en la base de datos',
+                                err instanceof Error ? err.message : 'No se pudo conectar con el servidor. Intenta nuevamente.',
+                                'error'
+                              );
+                            } finally {
+                              setIsSavingMember(false);
                             }
-
-                            // Persistir inmediatamente en MySQL de HostGator
-                            saveSocia({ ...memberPayload, db_id: (editingMember as any)?.db_id })
-                              .then(() => getSocias().then(d => setMembersList(d)))
-                              .catch(err => console.error("Error al persistir socia en MySQL:", err));
-
-                            alert('¡Miembro guardado con éxito y publicado en la Base de Datos de WIC!');
-                            setAdminSubTab('members-list');
                           }}
                           style={{ 
                             padding: '0.75rem 1.5rem', 
-                            backgroundColor: '#af1daa', 
+                            backgroundColor: (isSavingMember || isUploadingMemberPhoto) ? '#94A3B8' : '#af1daa', 
                             color: '#FFFFFF', 
                             border: 'none', 
                             borderRadius: '4px', 
                             fontWeight: '700', 
                             fontSize: '0.8rem',
                             letterSpacing: '0.5px',
-                            cursor: 'pointer',
+                            cursor: (isSavingMember || isUploadingMemberPhoto) ? 'wait' : 'pointer',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '0.5rem'
                           }}
                         >
-                          <Save size={16} /> GUARDAR CAMBIOS
+                          <Save size={16} /> {isUploadingMemberPhoto ? 'SUBIENDO FOTO...' : isSavingMember ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
                         </button>
                       </div>
                     </div>
@@ -6971,6 +7066,7 @@ export function App() {
                                   style={{ display: 'none' }} 
                                   onChange={async (e) => {
                                     if (e.target.files && e.target.files[0]) {
+                                      setIsUploadingMemberPhoto(true);
                                       try {
                                         const file = e.target.files[0];
                                         const opt = await optimizeImageForWeb(file, { maxWidth: 800, maxHeight: 800, quality: 0.82 });
@@ -6979,6 +7075,9 @@ export function App() {
                                         setMemberPhoto(serverUrl);
                                       } catch (err) {
                                         console.error('Error al optimizar/subir foto de socia:', err);
+                                        showAdminToast('Error al subir la fotografía', 'Verifica tu conexión e intenta cargar la imagen nuevamente.', 'error');
+                                      } finally {
+                                        setIsUploadingMemberPhoto(false);
                                       }
                                     }
                                   }}
@@ -7227,12 +7326,12 @@ export function App() {
 
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
                             <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '700' }}>FECHA DE ALTA</span>
-                            <span style={{ color: '#1E1B4B', fontSize: '0.85rem', fontWeight: '700' }}>12 May 2023</span>
+                            <span style={{ color: '#1E1B4B', fontSize: '0.85rem', fontWeight: '700' }}>{formatShortDateEs(editingMember?.createdAt)}</span>
                           </div>
 
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                             <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: '700' }}>ÚLTIMA EDICIÓN</span>
-                            <span style={{ color: '#1E1B4B', fontSize: '0.85rem', fontWeight: '700' }}>Hoy, 09:12 AM</span>
+                            <span style={{ color: '#1E1B4B', fontSize: '0.85rem', fontWeight: '700' }}>{formatLastEditedEs(editingMember?.updatedAt)}</span>
                           </div>
 
                           <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -8491,7 +8590,7 @@ export function App() {
 
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.75rem', color: '#334155', fontSize: '0.85rem', fontWeight: '600' }}>
                             <Calendar size={16} style={{ color: '#af1daa' }} />
-                            <span>{editingArticle?.date || '14 de Agosto, 2026'}</span>
+                            <span>{editingArticle?.date || formatLongDateEs()}</span>
                           </div>
                         </div>
 
@@ -8555,7 +8654,7 @@ export function App() {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
                           <button 
                             type="button"
-                            onClick={() => {
+                            onClick={async () => {
                               const titleVal = (document.getElementById('input-article-title') as HTMLInputElement)?.value?.trim();
                               const authorVal = (document.getElementById('input-article-author') as HTMLInputElement)?.value?.trim();
                               const roleVal = (document.getElementById('input-article-role') as HTMLInputElement)?.value?.trim();
@@ -8565,7 +8664,7 @@ export function App() {
                               const newTitle = titleVal || (editingArticle ? editingArticle.title : "NUEVA PUBLICACIÓN");
                               const newAuthor = authorVal || (editingArticle ? editingArticle.author : "WIC COLOMBIA");
                               const newRole = roleVal || (editingArticle ? editingArticle.role : "ESPECIALISTA EN COMPLIANCE");
-                              const newImg = articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.jpg";
+                              let newImg = articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.jpg";
 
                               const firstP = editorBlocks.find(b => b.type === 'paragraph')?.text || '';
                               const firstQuote = editorBlocks.find(b => b.type === 'quote')?.text || '';
@@ -8575,43 +8674,51 @@ export function App() {
 
                               const summaryVal = firstP.length > 0 ? (firstP.slice(0, 180) + "...") : "Publicación sobre ética y cumplimiento normativo.";
 
-                              const articlePayload: Article = {
-                                id: editingArticle?.id || `art-${Date.now()}`,
-                                title: newTitle,
-                                category: catVal,
-                                categories: [catVal],
-                                author: newAuthor,
-                                authorPhoto: editingArticle?.authorPhoto || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.jpg",
-                                role: newRole,
-                                date: editingArticle?.date || "14 de Agosto, 2026",
-                                readTime: "4 min de lectura",
-                                summary: summaryVal,
-                                image: newImg,
-                                status: statusVal,
-                                blocks: editorBlocks,
-                                content: firstP,
-                                quote: firstQuote,
-                                paragraph2: secondP,
-                                card1Title: firstCards?.card1Title,
-                                card1Text: firstCards?.card1Text,
-                                card2Title: firstCards?.card2Title,
-                                card2Text: firstCards?.card2Text,
-                                paragraph3: thirdP
-                              };
+                              try {
+                                if (newImg.startsWith('data:image/')) {
+                                  newImg = await uploadImageToServer(newImg, 'articulos');
+                                  setArticleCover(newImg);
+                                }
 
-                              if (editingArticle && editingArticle.id) {
-                                setArticlesList(prev => prev.map(a => a.id === editingArticle.id ? articlePayload : a));
-                              } else {
-                                setArticlesList(prev => [articlePayload, ...prev]);
+                                const isNewArt = !editingArticle;
+                                const articlePayload: Article = {
+                                  id: editingArticle?.id || `new-${Date.now()}`,
+                                  title: newTitle,
+                                  category: catVal,
+                                  categories: [catVal],
+                                  author: newAuthor,
+                                  authorPhoto: editingArticle?.authorPhoto || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp",
+                                  role: newRole,
+                                  date: editingArticle?.date || formatLongDateEs(),
+                                  readTime: "4 min de lectura",
+                                  summary: summaryVal,
+                                  image: newImg,
+                                  status: statusVal,
+                                  blocks: editorBlocks,
+                                  content: firstP,
+                                  quote: firstQuote,
+                                  paragraph2: secondP,
+                                  card1Title: firstCards?.card1Title,
+                                  card1Text: firstCards?.card1Text,
+                                  card2Title: firstCards?.card2Title,
+                                  card2Text: firstCards?.card2Text,
+                                  paragraph3: thirdP
+                                };
+
+                                await saveArticulo({ ...articlePayload, db_id: (editingArticle as any)?.db_id, slug: (editingArticle as any)?.slug }, { isNew: isNewArt });
+                                const freshArts = await getArticulos(true);
+                                if (freshArts.length > 0) setArticlesList(freshArts);
+
+                                showAdminToast(
+                                  statusVal === 'Borrador' ? '¡Borrador guardado exitosamente!' : '¡Artículo publicado exitosamente!',
+                                  `"${newTitle}" ya está guardado en la base de datos de WIC.`,
+                                  'success'
+                                );
+                                setAdminSubTab('blog-list');
+                              } catch (err) {
+                                console.error("Error al persistir artículo en MySQL:", err);
+                                showAdminToast('Error al publicar artículo', err instanceof Error ? err.message : 'Error de conexión con la base de datos.', 'error');
                               }
-
-                              // Persistir inmediatamente en MySQL de HostGator
-                              saveArticulo(articlePayload)
-                                .then(() => getArticulos(true).then(d => setArticlesList(d)))
-                                .catch(err => console.error("Error al persistir artículo en MySQL:", err));
-
-                              alert(`¡Artículo ${statusVal === 'Borrador' ? 'guardado como Borrador' : 'publicado con éxito en la Base de Datos de WIC'}!`);
-                              setAdminSubTab('blog-list');
                             }}
                             style={{ 
                               width: '100%', 
@@ -8632,7 +8739,7 @@ export function App() {
 
                           <button 
                             type="button"
-                            onClick={() => {
+                            onClick={async () => {
                               const titleVal = (document.getElementById('input-article-title') as HTMLInputElement)?.value?.trim();
                               const authorVal = (document.getElementById('input-article-author') as HTMLInputElement)?.value?.trim();
                               const roleVal = (document.getElementById('input-article-role') as HTMLInputElement)?.value?.trim();
@@ -8641,7 +8748,7 @@ export function App() {
                               const newTitle = titleVal || (editingArticle ? editingArticle.title : "BORRADOR DE PUBLICACIÓN");
                               const newAuthor = authorVal || (editingArticle ? editingArticle.author : "WIC COLOMBIA");
                               const newRole = roleVal || (editingArticle ? editingArticle.role : "ESPECIALISTA EN COMPLIANCE");
-                              const newImg = articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.jpg";
+                              let newImg = articleCover || editingArticle?.image || "/Fotos/Imagen para Inicio - 02.jpg";
 
                               const firstP = editorBlocks.find(b => b.type === 'paragraph')?.text || '';
                               const firstQuote = editorBlocks.find(b => b.type === 'quote')?.text || '';
@@ -8651,43 +8758,47 @@ export function App() {
 
                               const summaryVal = firstP.length > 0 ? (firstP.slice(0, 180) + "...") : "Borrador en desarrollo...";
 
-                              const draftPayload: Article = {
-                                id: editingArticle?.id || `art-${Date.now()}`,
-                                title: newTitle,
-                                category: catVal,
-                                categories: [catVal],
-                                author: newAuthor,
-                                authorPhoto: editingArticle?.authorPhoto || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.jpg",
-                                role: newRole,
-                                date: editingArticle?.date || "Hoy",
-                                readTime: "4 min de lectura",
-                                summary: summaryVal,
-                                image: newImg,
-                                status: "Borrador",
-                                blocks: editorBlocks,
-                                content: firstP,
-                                quote: firstQuote,
-                                paragraph2: secondP,
-                                card1Title: firstCards?.card1Title,
-                                card1Text: firstCards?.card1Text,
-                                card2Title: firstCards?.card2Title,
-                                card2Text: firstCards?.card2Text,
-                                paragraph3: thirdP
-                              };
+                              try {
+                                if (newImg.startsWith('data:image/')) {
+                                  newImg = await uploadImageToServer(newImg, 'articulos');
+                                  setArticleCover(newImg);
+                                }
 
-                              if (editingArticle && editingArticle.id) {
-                                setArticlesList(prev => prev.map(a => a.id === editingArticle.id ? draftPayload : a));
-                              } else {
-                                setArticlesList(prev => [draftPayload, ...prev]);
+                                const isNewArt = !editingArticle;
+                                const draftPayload: Article = {
+                                  id: editingArticle?.id || `draft-${Date.now()}`,
+                                  title: newTitle,
+                                  category: catVal,
+                                  categories: [catVal],
+                                  author: newAuthor,
+                                  authorPhoto: editingArticle?.authorPhoto || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp",
+                                  role: newRole,
+                                  date: editingArticle?.date || formatLongDateEs(),
+                                  readTime: "4 min de lectura",
+                                  summary: summaryVal,
+                                  image: newImg,
+                                  status: "Borrador",
+                                  blocks: editorBlocks,
+                                  content: firstP,
+                                  quote: firstQuote,
+                                  paragraph2: secondP,
+                                  card1Title: firstCards?.card1Title,
+                                  card1Text: firstCards?.card1Text,
+                                  card2Title: firstCards?.card2Title,
+                                  card2Text: firstCards?.card2Text,
+                                  paragraph3: thirdP
+                                };
+
+                                await saveArticulo({ ...draftPayload, db_id: (editingArticle as any)?.db_id, slug: (editingArticle as any)?.slug }, { isNew: isNewArt });
+                                const freshArts = await getArticulos(true);
+                                if (freshArts.length > 0) setArticlesList(freshArts);
+
+                                showAdminToast('¡Borrador guardado exitosamente!', `"${newTitle}" quedó almacenado en la base de datos.`, 'success');
+                                setAdminSubTab('blog-list');
+                              } catch (err) {
+                                console.error("Error al persistir borrador en MySQL:", err);
+                                showAdminToast('Error al guardar borrador', err instanceof Error ? err.message : 'Error de conexión con la base de datos.', 'error');
                               }
-
-                              // Persistir inmediatamente en MySQL de HostGator
-                              saveArticulo(draftPayload)
-                                .then(() => getArticulos(true).then(d => setArticlesList(d)))
-                                .catch(err => console.error("Error al persistir borrador en MySQL:", err));
-
-                              alert('Borrador guardado con éxito en la Base de Datos.');
-                              setAdminSubTab('blog-list');
                             }}
                             style={{ 
                               width: '100%', 
@@ -9596,6 +9707,76 @@ export function App() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* NOTIFICACIÓN EMERGENTE INFERIOR IZQUIERDA (INTRANET) */}
+      {adminToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="anim-fade-up"
+          style={{
+            position: 'fixed',
+            bottom: '1.5rem',
+            left: '1.5rem',
+            zIndex: 9999,
+            maxWidth: '420px',
+            width: 'calc(100vw - 3rem)',
+            backgroundColor: '#0A1128',
+            color: '#FFFFFF',
+            borderRadius: '14px',
+            padding: '1rem 1.15rem',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.85rem',
+            borderLeft: `4px solid ${adminToast.type === 'success' ? '#22C55E' : '#EF4444'}`,
+            boxShadow: '0 18px 40px rgba(10, 17, 40, 0.45)',
+          }}
+        >
+          <div
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '10px',
+              backgroundColor: adminToast.type === 'success' ? 'rgba(34, 197, 94, 0.16)' : 'rgba(239, 68, 68, 0.16)',
+              color: adminToast.type === 'success' ? '#4ADE80' : '#F87171',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            {adminToast.type === 'success' ? <CheckCircle2 size={20} /> : <AlertTriangle size={20} />}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#FFFFFF', lineHeight: 1.3 }}>
+              {adminToast.title}
+            </div>
+            {adminToast.subtitle && (
+              <div style={{ fontSize: '0.78rem', color: '#CBD5E1', marginTop: '0.25rem', lineHeight: 1.45 }}>
+                {adminToast.subtitle}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="Cerrar notificación"
+            onClick={() => setAdminToast(null)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#94A3B8',
+              cursor: 'pointer',
+              padding: '0.15rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <X size={16} />
+          </button>
         </div>
       )}
 

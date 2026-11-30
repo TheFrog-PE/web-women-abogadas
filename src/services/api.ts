@@ -21,6 +21,7 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeout 
   const id = setTimeout(() => controller.abort(), timeout);
   try {
     const response = await fetch(url, {
+      cache: 'no-store',
       ...options,
       signal: controller.signal,
       headers: {
@@ -149,7 +150,7 @@ export async function uploadImageToServer(
 
 export async function getSocias(): Promise<Member[]> {
   try {
-    const res = await fetchWithTimeout(`${API_BASE_URL}/socias`, { method: 'GET' });
+    const res = await fetchWithTimeout(`${API_BASE_URL}/socias?_t=${Date.now()}`, { method: 'GET' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = await res.json();
     if (body.success && Array.isArray(body.data) && body.data.length > 0) {
@@ -161,17 +162,28 @@ export async function getSocias(): Promise<Member[]> {
   }
 }
 
-export async function saveSocia(sociaData: Partial<Member> & { id?: string; db_id?: number; slug?: string }): Promise<Member> {
-  const isUpdate = !!(sociaData.db_id || (sociaData.id && !sociaData.id.startsWith('new-')));
+export async function saveSocia(
+  sociaData: Partial<Member> & { id?: string; db_id?: number; slug?: string },
+  options?: { isNew?: boolean }
+): Promise<Member> {
+  const isSyntheticId = !sociaData.id || sociaData.id.startsWith('new-') || sociaData.id.startsWith('mem-');
+  const isUpdate = options?.isNew
+    ? false
+    : Boolean(sociaData.db_id || (!isSyntheticId && sociaData.id));
   const targetId = sociaData.db_id ? String(sociaData.db_id) : (sociaData.slug || sociaData.id || '');
-  const url = isUpdate ? `${API_BASE_URL}/socias/${targetId}` : `${API_BASE_URL}/socias`;
+  const url = isUpdate ? `${API_BASE_URL}/socias/${encodeURIComponent(targetId)}` : `${API_BASE_URL}/socias`;
   const method = isUpdate ? 'PUT' : 'POST';
+
+  // Al crear un nuevo registro, omitimos IDs sintéticos (mem-...) para que el backend genere un slug limpio a partir del nombre
+  const payload = isUpdate
+    ? sociaData
+    : { ...sociaData, id: undefined, slug: sociaData.slug && !sociaData.slug.startsWith('mem-') ? sociaData.slug : undefined };
 
   const res = await fetchWithTimeout(url, {
     method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(sociaData),
-  });
+    body: JSON.stringify(payload),
+  }, 12000);
 
   const body = await res.json();
   if (!res.ok || !body.success) {
@@ -182,7 +194,7 @@ export async function saveSocia(sociaData: Partial<Member> & { id?: string; db_i
 }
 
 export async function deleteSocia(idOrSlug: string | number): Promise<void> {
-  const res = await fetchWithTimeout(`${API_BASE_URL}/socias/${idOrSlug}`, {
+  const res = await fetchWithTimeout(`${API_BASE_URL}/socias/${encodeURIComponent(String(idOrSlug))}`, {
     method: 'DELETE',
   });
   const body = await res.json();
@@ -195,14 +207,28 @@ export async function deleteSocia(idOrSlug: string | number): Promise<void> {
 // 3. ARTÍCULOS DE BLOG (Lectura y Persistencia en MySQL)
 // ─────────────────────────────────────────────────────────────────────────────
 
+function normalizeArticleFromApi(a: any): any {
+  return {
+    ...a,
+    role: a.role || a.authorRole || 'Comité Técnico',
+    summary: a.summary || a.snippet || '',
+    content: a.content || a.intro || '',
+    paragraph2: a.paragraph2 || a.bodyParagraph2 || '',
+    card1Title: a.card1Title || a.card1 || '',
+    card2Title: a.card2Title || a.card2 || '',
+    paragraph3: a.paragraph3 || a.bodyParagraph3 || '',
+  };
+}
+
 export async function getArticulos(includeAll = false): Promise<any[]> {
   try {
-    const url = includeAll ? `${API_BASE_URL}/articulos?all=1` : `${API_BASE_URL}/articulos`;
+    const sep = includeAll ? `?all=1&_t=${Date.now()}` : `?_t=${Date.now()}`;
+    const url = `${API_BASE_URL}/articulos${sep}`;
     const res = await fetchWithTimeout(url, { method: 'GET' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = await res.json();
     if (body.success && Array.isArray(body.data)) {
-      return body.data;
+      return body.data.map(normalizeArticleFromApi);
     }
     return [];
   } catch {
@@ -210,17 +236,33 @@ export async function getArticulos(includeAll = false): Promise<any[]> {
   }
 }
 
-export async function saveArticulo(articleData: any): Promise<any> {
-  const isUpdate = !!(articleData.db_id || (articleData.id && !articleData.id.startsWith('new-') && !articleData.id.startsWith('draft-')));
-  const targetId = articleData.db_id ? String(articleData.db_id) : (articleData.slug || articleData.id || '');
-  const url = isUpdate ? `${API_BASE_URL}/articulos/${targetId}` : `${API_BASE_URL}/articulos`;
+export async function saveArticulo(articleData: any, options?: { isNew?: boolean }): Promise<any> {
+  const rawId = String(articleData.id || '');
+  const isSyntheticId = !rawId || rawId.startsWith('new-') || rawId.startsWith('draft-') || rawId.startsWith('art-1');
+  const isUpdate = options?.isNew
+    ? false
+    : Boolean(articleData.db_id || (!isSyntheticId && rawId));
+  const targetId = articleData.db_id ? String(articleData.db_id) : (articleData.slug || rawId);
+  const url = isUpdate ? `${API_BASE_URL}/articulos/${encodeURIComponent(targetId)}` : `${API_BASE_URL}/articulos`;
   const method = isUpdate ? 'PUT' : 'POST';
+
+  const payload = {
+    ...articleData,
+    slug: isUpdate ? articleData.slug : undefined,
+    authorRole: articleData.role || articleData.authorRole,
+    snippet: articleData.summary || articleData.snippet,
+    intro: articleData.content || articleData.intro,
+    bodyParagraph2: articleData.paragraph2 || articleData.bodyParagraph2,
+    card1: articleData.card1Title || articleData.card1,
+    card2: articleData.card2Title || articleData.card2,
+    bodyParagraph3: articleData.paragraph3 || articleData.bodyParagraph3,
+  };
 
   const res = await fetchWithTimeout(url, {
     method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(articleData),
-  });
+    body: JSON.stringify(payload),
+  }, 12000);
 
   const body = await res.json();
   if (!res.ok || !body.success) {

@@ -12,6 +12,10 @@ export interface Member {
   photo: string;
   tags?: string[];
   isFoundingMember?: boolean;
+  db_id?: number;
+  slug?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export const MEMBERS_DATA: Member[] = [

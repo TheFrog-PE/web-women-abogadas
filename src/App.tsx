@@ -160,7 +160,7 @@ export interface AnuncioItem {
 const ANUNCIOS_DATA: AnuncioItem[] = [
   {
     id: 'anuncio-1',
-    image: '/Anuncios/anuncio-1.webp',
+    image: '/Anuncios/anuncio-1-v2.webp',
     title: 'Rueda Abogados - María Paula Rueda',
     category: 'Gobierno Corporativo',
     subtitle: 'Asesoría Jurídica y Compliance Estratégico',
@@ -168,7 +168,7 @@ const ANUNCIOS_DATA: AnuncioItem[] = [
   },
   {
     id: 'anuncio-2',
-    image: '/Anuncios/anuncio-2.webp',
+    image: '/Anuncios/anuncio-2-v2.webp',
     title: 'Yolima Bautista - Contadora Pública',
     category: 'Juntas Directivas',
     subtitle: 'Cumplimiento Estratégico y SAGRILAFT',
@@ -176,7 +176,7 @@ const ANUNCIOS_DATA: AnuncioItem[] = [
   },
   {
     id: 'anuncio-3',
-    image: '/Anuncios/anuncio-3.webp',
+    image: '/Anuncios/anuncio-3-v2.webp',
     title: 'Liz Marcela Bejarano - Economista',
     category: 'SAGRILAFT & PTEE',
     subtitle: 'Gestión Integral de Riesgos y Regulación',
@@ -184,7 +184,7 @@ const ANUNCIOS_DATA: AnuncioItem[] = [
   },
   {
     id: 'anuncio-4',
-    image: '/Anuncios/anuncio-4.webp',
+    image: '/Anuncios/anuncio-4-v2.webp',
     title: 'Masterclass en Vivo - Adriana Gómez',
     category: 'Masterclass',
     subtitle: 'Adriana Gómez Presidente WIC Colombia',
@@ -203,16 +203,16 @@ const EVENTS_DATA: Record<string, EventDetailData> = {
     isPast: true,
     attendeesCount: 'Más de 30 Asistentes',
     heroGradient: 'linear-gradient(105deg, #0F172A 0%, #af1daa 55%, #eb54ff 100%)',
-    heroImage: '/Fotos/Imagen portada Evento - Desayuno - 06.jpg',
+    heroImage: '/Fotos/Imagen portada Evento - Desayuno - 06.webp',
     photos: [
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (1).jpg',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (2).jpg',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (3).jpg',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (4).jpg',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (5).jpg',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (6).jpg',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (7).jpg',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (8).jpg',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (1).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (2).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (3).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (4).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (5).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (6).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (7).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (8).webp',
     ],
     description: [
       'El Desayuno de Trabajo WIC Colombia reunió a destacadas especialistas, directoras legales y oficiales de cumplimiento para analizar las tendencias clave en Gobierno Corporativo, Gestión de Riesgos y Compliance. Un encuentro exclusivo de aprendizaje, intercambio de experiencias y networking estratégico entre líderes del sector público y privado.'
@@ -223,7 +223,7 @@ const EVENTS_DATA: Record<string, EventDetailData> = {
       { time: '09:30 – 10:30', title: 'Mesa de Diálogo & Cierre', desc: 'Espacio de preguntas, conclusiones y compromisos de la red.', sala: 'Salón Principal' },
     ],
     speakers: [
-      { name: 'ADRIANA PATRICIA GÓMEZ BARAJAS', role: 'Presidenta WIC Colombia & Socia Cremades & Calvo-Sotelo', photo: '/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.jpg' }
+      { name: 'ADRIANA PATRICIA GÓMEZ BARAJAS', role: 'Presidenta WIC Colombia & Socia Cremades & Calvo-Sotelo', photo: '/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp' }
     ]
   }
 };
@@ -382,7 +382,7 @@ const DEFAULT_ARTICLES: Article[] = [
     date: "30 de Noviembre, 2026",
     readTime: "5 min de lectura",
     summary: "En muchas organizaciones, las funciones de Compliance y Gestión de Riesgos suelen incorporarse cuando una decisión ya fue tomada, un producto ya fue diseñado o un proyecto se encuentra próximo a implementarse. En ese escenario, su participación termina enfocándose en validar, observar o corregir, más que en contribuir estratégicamente a la decisión.",
-    image: "/Fotos/Imagen para Inicio - 02.jpg",
+    image: "/Fotos/Imagen para Inicio - 02.webp",
     status: "Publicado",
     content: "En muchas organizaciones, las funciones de Compliance y Gestión de Riesgos suelen incorporarse cuando una decisión ya fue tomada, un producto ya fue diseñado o un proyecto se encuentra próximo a implementarse. En ese escenario, su participación termina enfocándose en validar, observar o corregir, más que en contribuir estratégicamente a la decisión.",
     quote: "El reto es cambiar una lógica todavía frecuente: involucrar a Compliance y Gestión de Riesgos para cumplir una exigencia, en lugar de integrarlos como parte del proceso de toma de decisiones.",
@@ -1058,10 +1058,10 @@ export function App() {
 
   // Event Hero Slides (Auto Carousel for Eventos)
   const eventSlides = [
-    '/Fotos/Imagen portada Evento - Desayuno - 06.jpg',
-    '/Fotos/Imagen para Inicio - Eventos 04.jpg',
-    '/Fotos/Imagen para Miniatura de Evento - 05.jpg',
-    '/Fotos/Imagen para Inicio - 02.jpg'
+    '/Fotos/Imagen portada Evento - Desayuno - 06.webp',
+    '/Fotos/Imagen para Inicio - Eventos 04.webp',
+    '/Fotos/Imagen para Miniatura de Evento - 05.webp',
+    '/Fotos/Imagen para Inicio - 02.webp'
   ];
 
   // Event Auto slide
@@ -1084,7 +1084,7 @@ export function App() {
   // Hero Slider Data con saltos de línea exactos y textos en sentence case
   const slides = [
     {
-      image: '/Fotos/Imagen para Inicio - 01.jpg',
+      image: '/Fotos/Imagen para Inicio - 01.webp',
       titleText: 'Tu experiencia es poder. Es hora de que el mundo te conozca.',
       title: <>Tu experiencia es poder.<br />Es hora de que el mundo te conozca.</>,
       subtitle: 'Lo que sabes hacer es valioso. Conecta con tomadores de decisiones, comparte tu visión, cierra alianzas estratégicas y pon tu consultoría en el centro del radar.',
@@ -1095,7 +1095,7 @@ export function App() {
       }
     },
     {
-      image: '/Fotos/Imagen para Inicio - 02.jpg',
+      image: '/Fotos/Imagen para Inicio - 02.webp',
       titleText: 'No camines sola. Encuentra tu equipo en el compliance.',
       title: <>No camines sola. Encuentra<br />tu equipo en el compliance.</>,
       subtitle: 'Accede a mentorías de alto nivel, visibiliza tus servicios profesionales y abre las puertas directivas que tu carrera merece con el respaldo absoluto de la red.',
@@ -1103,7 +1103,7 @@ export function App() {
       action: () => setActiveTab('miembros')
     },
     {
-      image: '/Fotos/Imagen para Inicio - 03.jpg',
+      image: '/Fotos/Imagen para Inicio - 03.webp',
       titleText: 'Conecta, aprende y comparte en nuestros espacios de encuentro.',
       title: <>Conecta, aprende y comparte<br />en nuestros espacios de encuentro.</>,
       subtitle: 'Espacios de alta dirección, desayunos ejecutivos exclusivos y oportunidades reales de negocio diseñadas para las mujeres que están liderando el cumplimiento normativo en Colombia.',
@@ -1472,7 +1472,7 @@ export function App() {
               style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem', textDecoration: 'none' }}
             >
               <img 
-                src="/Logo/Logo WIC COL  (1).png" 
+                src="/Logo/Logo WIC COL  (1).webp" 
                 alt="Logo WIC Colombia" 
                 style={{ 
                   height: '46px', 
@@ -2054,7 +2054,7 @@ export function App() {
                   {/* FOTO AL FRENTE (FOTO 04) */}
                   <div className="reveal-right">
                     <img 
-                      src="/Fotos/Imagen para Inicio - Eventos 04.jpg" 
+                      src="/Fotos/Imagen para Inicio - Eventos 04.webp" 
                       alt="1° Desayuno Mujeres en Compliance Colombia" 
                       style={{
                         width: '100%',
@@ -2499,19 +2499,19 @@ export function App() {
                           {/* LOGO 1: CREMADES & CALVO-SOTELO */}
                           <div className="card-hover" style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', padding: '2.5rem 2rem', border: '1.5px solid #e6affc', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 25px rgba(175, 29, 170, 0.08)', minHeight: '165px', transition: 'all 0.3s ease' }}>
                             <span style={{ color: '#af1daa', fontSize: '0.72rem', fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '1.25rem' }}>FIRMA INTERNACIONAL</span>
-                            <img src="/Logo/Logo Cremades.png?v=2" alt="Cremades & Calvo-Sotelo Abogados" style={{ maxHeight: '76px', maxWidth: '85%', objectFit: 'contain' }} />
+                            <img src="/Logo/Logo Cremades.webp?v=2" alt="Cremades & Calvo-Sotelo Abogados" style={{ maxHeight: '76px', maxWidth: '85%', objectFit: 'contain' }} />
                           </div>
 
                           {/* LOGO 2: PRECIADO ABOGADOS */}
                           <div className="card-hover" style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', padding: '2.5rem 2rem', border: '1.5px solid #e6affc', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 25px rgba(175, 29, 170, 0.08)', minHeight: '165px', transition: 'all 0.3s ease' }}>
                             <span style={{ color: '#af1daa', fontSize: '0.72rem', fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '1.25rem' }}>FIRMA COLABORADORA</span>
-                            <img src="/Logo/Logo Preciado.png?v=2" alt="Preciado Abogados" style={{ maxHeight: '76px', maxWidth: '85%', objectFit: 'contain' }} />
+                            <img src="/Logo/Logo Preciado.webp?v=2" alt="Preciado Abogados" style={{ maxHeight: '76px', maxWidth: '85%', objectFit: 'contain' }} />
                           </div>
 
                           {/* LOGO 3: WIC COLOMBIA */}
                           <div className="card-hover" style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', padding: '2.5rem 2rem', border: '1.5px solid #e6affc', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 25px rgba(175, 29, 170, 0.08)', minHeight: '165px', transition: 'all 0.3s ease' }}>
                             <span style={{ color: '#af1daa', fontSize: '0.72rem', fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '1.25rem' }}>ORGANIZACIÓN</span>
-                            <img src="/Logo/Logo WIC COL  (1).png" alt="WIC Colombia" style={{ maxHeight: '72px', maxWidth: '85%', objectFit: 'contain' }} />
+                            <img src="/Logo/Logo WIC COL  (1).webp" alt="WIC Colombia" style={{ maxHeight: '72px', maxWidth: '85%', objectFit: 'contain' }} />
                           </div>
                         </div>
                       </div>
@@ -2593,10 +2593,10 @@ export function App() {
                         >
                           <div style={{ position: 'relative', height: '190px', backgroundColor: '#e6affc', overflow: 'hidden' }}>
                             <img 
-                              src="/Fotos/Imagen portada Evento - Desayuno - 06.jpg" 
+                              src="/Fotos/Imagen portada Evento - Desayuno - 06.webp" 
                               alt="Desayuno WIC Colombia" 
                               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              onError={(e) => { (e.target as HTMLImageElement).src = '/Fotos/Imagen para Inicio - Eventos 04.jpg'; }}
+                              onError={(e) => { (e.target as HTMLImageElement).src = '/Fotos/Imagen para Inicio - Eventos 04.webp'; }}
                             />
                             <span style={{ 
                               position: 'absolute', 
@@ -2812,7 +2812,7 @@ export function App() {
               color: '#FFFFFF'
             }}>
               <img 
-                src="/Fotos/Imagen de portada Miembros - 09.jpg" 
+                src="/Fotos/Imagen de portada Miembros - 09.webp" 
                 alt="Miembros WIC Colombia" 
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.35 }}
               />
@@ -3295,7 +3295,7 @@ export function App() {
                       FIRMA INTERNACIONAL
                     </span>
                     <img 
-                      src="/Logo/Logo Cremades.png?v=2" 
+                      src="/Logo/Logo Cremades.webp?v=2" 
                       alt="Cremades & Calvo-Sotelo Abogados" 
                       style={{ maxHeight: '72px', maxWidth: '85%', objectFit: 'contain' }} 
                     />
@@ -3319,7 +3319,7 @@ export function App() {
                       FIRMA COLABORADORA
                     </span>
                     <img 
-                      src="/Logo/Logo Preciado.png?v=2" 
+                      src="/Logo/Logo Preciado.webp?v=2" 
                       alt="Preciado Abogados" 
                       style={{ maxHeight: '72px', maxWidth: '85%', objectFit: 'contain' }} 
                     />
@@ -3343,7 +3343,7 @@ export function App() {
                       RED INSTITUCIONAL
                     </span>
                     <img 
-                      src="/Logo/Logo WIC COL  (1).png" 
+                      src="/Logo/Logo WIC COL  (1).webp" 
                       alt="WIC Colombia" 
                       style={{ maxHeight: '68px', maxWidth: '85%', objectFit: 'contain' }} 
                     />
@@ -3682,7 +3682,7 @@ export function App() {
                 overflow: 'hidden'
               }}>
                 <img 
-                  src={selectedArticle.image || "/Fotos/Imagen para Inicio - Eventos 04.jpg"} 
+                  src={selectedArticle.image || "/Fotos/Imagen para Inicio - Eventos 04.webp"} 
                   alt={selectedArticle.title} 
                   style={{
                     position: 'absolute',
@@ -3735,14 +3735,14 @@ export function App() {
                             m.name.toLowerCase().includes(selectedArticle.author.toLowerCase())
                           ))
                         );
-                        const authorPhoto = selectedArticle.authorPhoto || authorMember?.photo || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.jpg";
+                        const authorPhoto = selectedArticle.authorPhoto || authorMember?.photo || "/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp";
                         return (
                           <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#CBD5E1', overflow: 'hidden', border: '2px solid rgba(255,255,255,0.9)', boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}>
                             <img 
                               src={authorPhoto} 
                               alt={selectedArticle.author} 
                               style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
-                              onError={(e) => { (e.target as HTMLImageElement).src='/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.jpg'; }}
+                              onError={(e) => { (e.target as HTMLImageElement).src='/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp'; }}
                             />
                           </div>
                         );
@@ -4192,7 +4192,7 @@ export function App() {
                 overflow: 'hidden'
               }}>
                 <img 
-                  src="/Fotos/Imagen para Inicio - Eventos 04.jpg" 
+                  src="/Fotos/Imagen para Inicio - Eventos 04.webp" 
                   alt="Fondo Contenido WIC" 
                   style={{
                     position: 'absolute',
@@ -4522,7 +4522,7 @@ export function App() {
                           >
                             <div style={{ width: '100%', height: '170px', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#CBD5E1', flexShrink: 0 }}>
                               <img 
-                                src={art.image || "/Fotos/Imagen para Inicio - Eventos 04.jpg"} 
+                                src={art.image || "/Fotos/Imagen para Inicio - Eventos 04.webp"} 
                                 alt={art.title}
                                 style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: parseImageMeta(art.image).objectPosition }}
                                 onError={(e) => { (e.target as HTMLImageElement).style.backgroundColor = '#CBD5E1'; }}
@@ -4713,17 +4713,17 @@ export function App() {
                           {
                             title: 'Más allá del cumplimiento: una mirada práctica al rol estratégico...',
                             date: '20 DE MAYO DE 2026',
-                            image: '/Fotos/Imagen para Inicio - 03.jpg'
+                            image: '/Fotos/Imagen para Inicio - 03.webp'
                           },
                           {
                             title: 'Cumplimiento en la era moderna: el riesgo ya no está solo en el sistema...',
                             date: '25 DE MARZO DE 2026',
-                            image: '/Fotos/Imagen para Inicio - 02.jpg'
+                            image: '/Fotos/Imagen para Inicio - 02.webp'
                           },
                           {
                             title: '¿Puede la IA ser la guardia contra el lavado de dinero?',
                             date: '15 DE MARZO DE 2026',
-                            image: '/Fotos/Imagen para Inicio - Eventos 04.jpg'
+                            image: '/Fotos/Imagen para Inicio - Eventos 04.webp'
                           }
                         ].map((item, rIdx) => (
                           <div 
@@ -5296,10 +5296,12 @@ export function App() {
                           <img 
                             src={masterclassAnuncio.image} 
                             alt={masterclassAnuncio.title}
+                            loading="eager"
+                            decoding="async"
                             style={{ 
                               width: '100%', 
                               height: '100%', 
-                              objectFit: 'contain', 
+                              objectFit: 'cover', 
                               display: 'block'
                             }}
                           />
@@ -5343,10 +5345,12 @@ export function App() {
                                 <img 
                                   src={anuncio.image} 
                                   alt={anuncio.title}
+                                  loading="lazy"
+                                  decoding="async"
                                   style={{ 
                                     width: '100%', 
                                     height: '100%', 
-                                    objectFit: 'contain', 
+                                    objectFit: 'cover', 
                                     display: 'block'
                                   }}
                                 />
@@ -6576,7 +6580,7 @@ export function App() {
                       objectFit: 'cover'
                     }}
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/Fotos/Imagen para Inicio - 01.jpg';
+                      (e.target as HTMLImageElement).src = '/Fotos/Imagen para Inicio - 01.webp';
                     }}
                   />
                   <div style={{
@@ -8758,7 +8762,7 @@ export function App() {
                               <td style={{ padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
                                 <div style={{ width: '64px', height: '48px', backgroundColor: '#E2E8F0', borderRadius: '4px', overflow: 'hidden', flexShrink: 0, border: isConfirmingArtDelete ? '2px solid #EF4444' : 'none' }}>
                                   <img 
-                                    src={art.image || "/Fotos/Imagen para Inicio - Eventos 04.jpg"} 
+                                    src={art.image || "/Fotos/Imagen para Inicio - Eventos 04.webp"} 
                                     alt={art.title} 
                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                   />
@@ -9270,7 +9274,7 @@ export function App() {
                               style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem' }} 
                               onClick={() => {
                                 const newId = `blk-${Date.now()}`;
-                                setEditorBlocks(prev => [...prev, { id: newId, type: 'image', imageUrl: '/Fotos/Imagen para Inicio - 02.jpg', imageCaption: 'Pie de foto descriptivo' }]);
+                                setEditorBlocks(prev => [...prev, { id: newId, type: 'image', imageUrl: '/Fotos/Imagen para Inicio - 02.webp', imageCaption: 'Pie de foto descriptivo' }]);
                               }}
                             >
                               📷 Imagen
@@ -9779,7 +9783,7 @@ export function App() {
                                           else if (btnItem.type === 'cards') newBlock = { id: newId, type: 'cards', card1Title: 'Título Tarjeta 1', card1Text: '', card2Title: 'Título Tarjeta 2', card2Text: '' };
                                           else if (btnItem.type === 'heading') newBlock = { id: newId, type: 'heading', text: 'Nuevo Subtítulo' };
                                           else if (btnItem.type === 'list') newBlock = { id: newId, type: 'list', items: ['Punto 1', 'Punto 2'] };
-                                          else newBlock = { id: newId, type: 'image', imageUrl: '/Fotos/Imagen para Inicio - 02.jpg', imageCaption: '' };
+                                          else newBlock = { id: newId, type: 'image', imageUrl: '/Fotos/Imagen para Inicio - 02.webp', imageCaption: '' };
 
                                           setEditorBlocks(prev => {
                                             const copy = [...prev];
@@ -9836,7 +9840,7 @@ export function App() {
                                     else if (addBtn.type === 'cards') newBlock = { id: newId, type: 'cards', card1Title: 'Nuevo Pilar 1', card1Text: '', card2Title: 'Nuevo Pilar 2', card2Text: '' };
                                     else if (addBtn.type === 'heading') newBlock = { id: newId, type: 'heading', text: 'Nuevo Subtítulo' };
                                     else if (addBtn.type === 'list') newBlock = { id: newId, type: 'list', items: ['Punto o lineamiento clave 1', 'Punto o lineamiento clave 2'] };
-                                    else newBlock = { id: newId, type: 'image', imageUrl: '/Fotos/Imagen para Inicio - 02.jpg', imageCaption: 'Pie de foto descriptivo' };
+                                    else newBlock = { id: newId, type: 'image', imageUrl: '/Fotos/Imagen para Inicio - 02.webp', imageCaption: 'Pie de foto descriptivo' };
 
                                     setEditorBlocks(prev => [...prev, newBlock]);
                                   }}
@@ -10803,7 +10807,7 @@ export function App() {
               {/* COLUMNA 1: SOBRE WIC */}
               <div>
                 <img 
-                  src="/Logo/Logo WIC COL  (2).png" 
+                  src="/Logo/Logo WIC COL  (2).webp" 
                   alt="Logo WIC Colombia Footer" 
                   style={{ height: '55px', objectFit: 'contain', marginBottom: '1.25rem', filter: 'brightness(0) invert(1)' }} 
                 />

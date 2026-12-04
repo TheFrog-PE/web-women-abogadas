@@ -402,8 +402,69 @@ export interface SolicitudItem {
   updated_at: string | null;
 }
 
-export async function submitSolicitud(payload: SolicitudPayload): Promise<{ success: boolean; message: string }> {
+const FORMSUBMIT_EMAIL = 'informes@wiccolombia.com';
+
+async function sendFormSubmitNotification(payload: SolicitudPayload): Promise<boolean> {
+  const tipoLabels: Record<SolicitudPayload['tipo_solicitud'], string> = {
+    afiliacion: 'Postulación de Afiliación WIC',
+    opentowork: 'Solicitud Open to Work',
+    articulo: 'Propuesta Editorial / Artículo',
+    contacto: 'Consulta Institucional',
+  };
+
+  const tipoLabel = tipoLabels[payload.tipo_solicitud] || 'Solicitud Web';
+  const cleanName = (payload.nombre_completo || '').trim();
+  const cleanEmail = (payload.email || '').trim();
+
+  // Payload estructurado siguiendo buenas prácticas anti-spam:
+  // - Asunto sobrio sin mayúsculas excesivas ni signos de exclamación
+  // - _replyto apuntando al correo real del remitente para responder directo desde Google Workspace
+  // - _template: 'table' para formato limpio y legible
+  // - _honey como trampa invisible contra bots
+  const emailBody: Record<string, string> = {
+    _subject: `${tipoLabel} - ${cleanName} | WIC Colombia`,
+    _replyto: cleanEmail,
+    _template: 'table',
+    _captcha: 'false',
+    _honey: '',
+    'Tipo de solicitud': tipoLabel,
+    'Nombre completo': cleanName,
+    'Correo electrónico': cleanEmail,
+  };
+
+  if (payload.telefono?.trim()) emailBody['Teléfono / WhatsApp'] = payload.telefono.trim();
+  if (payload.empresa?.trim()) emailBody['Empresa / Firma'] = payload.empresa.trim();
+  if (payload.cargo_actual?.trim()) emailBody['Especialidad / Cargo'] = payload.cargo_actual.trim();
+  if (payload.experiencia_anos?.trim()) emailBody['Experiencia en Compliance'] = payload.experiencia_anos.trim();
+  if (payload.plan_interes?.trim()) emailBody['Plan de interés'] = payload.plan_interes.trim();
+  if (payload.linkedin_url?.trim()) emailBody['Perfil LinkedIn'] = payload.linkedin_url.trim();
+  if (payload.motivo_postulacion?.trim()) emailBody['Mensaje / Detalle'] = payload.motivo_postulacion.trim();
+  emailBody['Origen'] = typeof window !== 'undefined' ? window.location.href : 'https://wiccolombia.com';
+
   try {
+    const res = await fetchWithTimeout(
+      `https://formsubmit.co/ajax/${encodeURIComponent(FORMSUBMIT_EMAIL)}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(emailBody),
+      },
+      10000
+    );
+    if (!res.ok) return false;
+    const data = await res.json().catch(() => null);
+    return Boolean(data && (data.success === 'true' || data.success === true));
+  } catch {
+    return false;
+  }
+}
+
+export async function submitSolicitud(payload: SolicitudPayload): Promise<{ success: boolean; message: string }> {
+  // Ejecutamos en paralelo: persistencia en MySQL + notificación directa a informes@wiccolombia.com
+  const dbPromise = (async () => {
     const res = await fetchWithTimeout(
       `${API_BASE_URL}/solicitudes`,
       {
@@ -416,20 +477,37 @@ export async function submitSolicitud(payload: SolicitudPayload): Promise<{ succ
     const body = await res.json();
     if (res.ok && body.success) {
       return {
-        success: true,
+        ok: true,
         message: body.data?.message || body.message || 'Solicitud enviada exitosamente.',
       };
     }
     return {
-      success: false,
+      ok: false,
       message: body?.error?.message || 'No se pudo procesar tu solicitud. Revisa los datos e inténtalo de nuevo.',
     };
-  } catch {
-    return {
-      success: false,
-      message: 'No pudimos conectar con el servidor. Verifica tu conexión a internet e inténtalo nuevamente.',
-    };
+  })();
+
+  const mailPromise = sendFormSubmitNotification(payload);
+
+  const [dbResult, mailResult] = await Promise.allSettled([dbPromise, mailPromise]);
+
+  const dbOk = dbResult.status === 'fulfilled' && dbResult.value.ok;
+  const mailOk = mailResult.status === 'fulfilled' && mailResult.value === true;
+
+  if (dbOk || mailOk) {
+    const okMsg =
+      dbResult.status === 'fulfilled' && dbResult.value.ok
+        ? dbResult.value.message
+        : 'Tu solicitud ha sido enviada correctamente a WIC Colombia.';
+    return { success: true, message: okMsg };
   }
+
+  const errMsg =
+    dbResult.status === 'fulfilled' && !dbResult.value.ok
+      ? dbResult.value.message
+      : 'No pudimos conectar con el servidor. Verifica tu conexión a internet e inténtalo nuevamente.';
+
+  return { success: false, message: errMsg };
 }
 
 export async function getSolicitudes(): Promise<{ items: SolicitudItem[]; backendNeedsUpdate?: boolean }> {

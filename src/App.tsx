@@ -515,6 +515,20 @@ function toAbsoluteAssetUrl(url?: string | null): string {
   return `${SITE_URL}${encodeURI(clean.startsWith('/') ? clean : `/${clean}`)}`;
 }
 
+function getEventIdFromLocation(): string | null {
+  if (typeof window === 'undefined') return null;
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const match = path.match(/^\/eventos\/([^/]+)$/i);
+  if (!match) return null;
+  try {
+    const id = decodeURIComponent(match[1]).toLowerCase();
+    return EVENTS_DATA[id] ? id : null;
+  } catch {
+    const id = match[1].toLowerCase();
+    return EVENTS_DATA[id] ? id : null;
+  }
+}
+
 function getTabFromLocation(): AppTab {
   if (typeof window === 'undefined') return 'inicio';
   const { pathname, hash, search } = window.location;
@@ -522,6 +536,7 @@ function getTabFromLocation(): AppTab {
   if (hash === '#unete') return 'unete';
   const path = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
   if (/^\/contenido\/[^/]+$/i.test(path)) return 'contenido';
+  if (/^\/eventos\/[^/]+$/i.test(path) && getEventIdFromLocation()) return 'eventos';
   const match = (Object.keys(TAB_PATHS) as Exclude<AppTab, '404'>[]).find((t) => TAB_PATHS[t] === path);
   return match ?? '404';
 }
@@ -874,8 +889,8 @@ export function App() {
 
     return Array.from(tagSet).sort();
   }, [membersList]);
-  const [viewingEventDetail, setViewingEventDetail] = useState(false);
-  const [activeEventId, setActiveEventId] = useState<string>('desayuno-1');
+  const [viewingEventDetail, setViewingEventDetail] = useState<boolean>(() => Boolean(getEventIdFromLocation()));
+  const [activeEventId, setActiveEventId] = useState<string>(() => getEventIdFromLocation() || 'desayuno-1');
   const [showTerminosModal, setShowTerminosModal] = useState(false);
   const [showPrivacidadModal, setShowPrivacidadModal] = useState(false);
 
@@ -1181,7 +1196,13 @@ export function App() {
     const syncFromUrl = () => {
       const nextTab = getTabFromLocation();
       setActiveTab(nextTab);
-      setViewingEventDetail(false);
+      const evId = getEventIdFromLocation();
+      if (nextTab === 'eventos' && evId) {
+        setActiveEventId(evId);
+        setViewingEventDetail(true);
+      } else {
+        setViewingEventDetail(false);
+      }
       const slug = getArticleSlugFromLocation();
       if (nextTab === 'contenido' && slug) {
         const match = articlesListRef.current.find((a) => {
@@ -1201,21 +1222,24 @@ export function App() {
     };
   }, []);
 
-  // ── SEO: al cambiar de sección o artículo se actualiza la URL, título, descripción, Open Graph, canónica, BreadcrumbList y Article JSON-LD ──
+  // ── SEO: al cambiar de sección, artículo o evento se actualiza la URL, título, descripción, Open Graph, canónica, BreadcrumbList y Article JSON-LD ──
   useEffect(() => {
     const isReadingPublicArticle = activeTab === 'contenido' && Boolean(selectedArticle) && !adminPreviewOrigin;
+    const isViewingPublicEvent = activeTab === 'eventos' && viewingEventDetail && Boolean(currentEvent);
     const waitingInitialArticle = activeTab === 'contenido' && !selectedArticle && Boolean(initialArticleSlugRef.current);
     const articleSlug = isReadingPublicArticle && selectedArticle ? getArticleSlug(selectedArticle) : null;
     const resolvedPath = activeTab === '404'
       ? '/'
       : articleSlug
         ? `/contenido/${encodeURIComponent(articleSlug)}`
-        : TAB_PATHS[activeTab];
+        : isViewingPublicEvent && currentEvent
+          ? `/eventos/${encodeURIComponent(currentEvent.id)}`
+          : TAB_PATHS[activeTab];
 
     if (activeTab !== '404' && !waitingInitialArticle && !adminPreviewOrigin) {
       const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
       if (currentPath.toLowerCase() !== resolvedPath.toLowerCase() || window.location.hash) {
-        window.history.pushState({ tab: activeTab, articleSlug }, '', resolvedPath);
+        window.history.pushState({ tab: activeTab, articleSlug, eventId: isViewingPublicEvent ? currentEvent?.id : null }, '', resolvedPath);
       }
     }
 

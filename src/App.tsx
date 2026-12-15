@@ -195,32 +195,41 @@ const ANUNCIOS_DATA: AnuncioItem[] = [
 const EVENTS_DATA: Record<string, EventDetailData> = {
   'desayuno-1': {
     id: 'desayuno-1',
-    title: 'Desayuno WIC Colombia',
+    title: '2do Desayuno WIC Colombia',
     badge: 'EVENTO REALIZADO',
-    subtitle: 'Conexión, Apoyo Mutuo y Liderazgo Estratégico en Compliance',
+    subtitle: 'Relacionamiento, Diálogo y Lanzamiento Digital de WIC Colombia',
     location: 'Metropolitan Club · Bogotá, Colombia',
-    dateStr: 'Junio, 2026',
+    dateStr: 'Diciembre, 2026',
     isPast: true,
-    attendeesCount: 'Más de 30 Asistentes',
+    attendeesCount: 'Más de 20 Asistentes',
     heroGradient: 'linear-gradient(105deg, #0F172A 0%, #af1daa 55%, #eb54ff 100%)',
-    heroImage: '/Fotos/Imagen portada Evento - Desayuno - 06.webp',
+    heroImage: '/Fotos/Fotos Desayuno 02/desayuno-2-01.webp',
     photos: [
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (1).webp',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (2).webp',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (3).webp',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (4).webp',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (5).webp',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (6).webp',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (7).webp',
-      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (8).webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-01.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-02.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-03.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-04.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-05.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-06.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-07.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-08.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-09.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-10.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-11.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-12.webp',
     ],
     description: [
-      'El Desayuno de Trabajo WIC Colombia reunió a destacadas especialistas, directoras legales y oficiales de cumplimiento para analizar las tendencias clave en Gobierno Corporativo, Gestión de Riesgos y Compliance. Un encuentro exclusivo de aprendizaje, intercambio de experiencias y networking estratégico entre líderes del sector público y privado.'
+      'El segundo desayuno de WIC Colombia reunió a las participantes con las fundadoras en un espacio cercano de relacionamiento, diálogo e intercambio de experiencias tanto personales como profesionales. Durante el encuentro se socializó el fortalecimiento digital de la red, las redes sociales y el lanzamiento de la página web como una vitrina para visibilizar a las integrantes en sus nichos empresariales y dar a conocer sus servicios y proyectos.'
     ],
     agenda: [
-      { time: '08:00 – 08:30', title: 'Registro & Desayuno de Networking', desc: 'Recepción de asistentes e integración estratégica.', sala: 'Salón Principal' },
-      { time: '08:30 – 09:30', title: 'Ponencia Principal: Gobierno Corporativo y Compliance', desc: 'Conferencia sobre buenas prácticas de gobierno e integridad corporativa.', sala: 'Auditorio' },
-      { time: '09:30 – 10:30', title: 'Mesa de Diálogo & Cierre', desc: 'Espacio de preguntas, conclusiones y compromisos de la red.', sala: 'Salón Principal' },
+      { time: '8:00 - 8:15 am', title: 'Bienvenida y propósito', desc: 'Apertura con las fundadoras para fortalecer la red y conectar desde la experiencia.', sala: 'Salón Principal' },
+      { time: '8:15 - 8:30 am', title: 'Lo que somos y hacemos', desc: 'Recorrido por nuestros pilares de ética, cumplimiento y liderazgo femenino.', sala: 'Salón Principal' },
+      { time: '8:30 - 8:45 am', title: 'Respaldo regional', desc: 'Conexión con nuestra trayectoria en Latinoamérica para crecer con visión de largo plazo.', sala: 'Salón Principal' },
+      { time: '8:45 - 9:00 am', title: 'Lanzamiento oficial web', desc: 'Presentación de wiccolombia.com y nuestra estrategia digital en redes.', sala: 'Salón Principal' },
+      { time: '9:00 - 9:30 am', title: 'Conversatorio y conexión entre pares', desc: 'Diálogo abierto para compartir trayectorias, experiencias personales y profesionales.', sala: 'Salón Principal' },
+      { time: '9:30 - 9:45 am', title: 'Nuestros próximos eventos', desc: 'Adelanto de los próximos encuentros presenciales y de aprendizaje.', sala: 'Salón Principal' },
+      { time: '9:45 - 10:00 am', title: 'Espacio de networking y proyectos', desc: 'Conexión directa entre integrantes para visibilizar servicios y oportunidades en sus nichos empresariales.', sala: 'Salón Principal' },
+      { time: '10:00 - 10:15 am', title: 'Registro en fotos y videos', desc: 'Foto grupal, capturas del encuentro y grabaciones cortas de cierre y testimonios.', sala: 'Salón Principal' },
     ],
     speakers: [
       { name: 'ADRIANA PATRICIA GÓMEZ BARAJAS', role: 'Presidenta WIC Colombia & Socia Cremades & Calvo-Sotelo', photo: '/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp' }
@@ -2035,10 +2044,10 @@ export function App() {
                       EVENTO DESTACADO
                     </span>
                     <h2 style={{ fontSize: '2.2rem', marginTop: '1rem', marginBottom: '1.25rem', lineHeight: '1.3' }}>
-                      Así vivimos nuestro 1° Desayuno: Conexión y liderazgo en Compliance
+                      Así vivimos nuestro 2° Desayuno: Relacionamiento y Lanzamiento Digital
                     </h2>
                     <p style={{ color: '#475569', fontSize: '1.05rem', lineHeight: '1.7', marginBottom: '2rem' }}>
-                      Espacios exclusivos donde la alta dirección y la integridad corporativa se encuentran. Así fue nuestro primer encuentro de Mujeres en Compliance en el Metropolitan Club, una mañana diseñada para potenciar el apoyo mutuo, el networking estratégico y el intercambio de conocimiento especializado entre líderes que transforman el sector.
+                      El segundo desayuno de WIC Colombia reunió a las participantes con las fundadoras en el Metropolitan Club para fortalecer la red, compartir experiencias personales y profesionales, y presentar wiccolombia.com como vitrina para visibilizar los servicios y proyectos de nuestras integrantes.
                     </p>
                     <button 
                       className="btn btn-fuchsia"
@@ -2051,11 +2060,13 @@ export function App() {
                     </button>
                   </div>
 
-                  {/* FOTO AL FRENTE (FOTO 04) */}
+                  {/* FOTO AL FRENTE */}
                   <div className="reveal-right">
                     <img 
-                      src="/Fotos/Imagen para Inicio - Eventos 04.webp" 
-                      alt="1° Desayuno Mujeres en Compliance Colombia" 
+                      src="/Fotos/Fotos Desayuno 02/desayuno-2-01.webp" 
+                      alt="2do Desayuno Mujeres en Compliance Colombia" 
+                      loading="lazy"
+                      decoding="async"
                       style={{
                         width: '100%',
                         borderRadius: '1.5rem',
@@ -2456,6 +2467,30 @@ export function App() {
                             isPast={currentEvent.isPast}
                             hideHeader={true}
                           />
+
+                          <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+                            <a
+                              href="https://drive.google.com/drive/folders/1rjb9QpbOcVvrNCiPagtkPxhxVP0GgqCe?usp=sharing"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.5rem',
+                                backgroundColor: '#FFFFFF',
+                                color: '#af1daa',
+                                border: '1.5px solid #e6affc',
+                                padding: '0.7rem 1.5rem',
+                                borderRadius: '9999px',
+                                fontWeight: '700',
+                                fontSize: '0.85rem',
+                                textDecoration: 'none',
+                                boxShadow: '0 4px 12px rgba(175, 29, 170, 0.08)'
+                              }}
+                            >
+                              <ExternalLink size={15} /> Abrir galería oficial completa en Google Drive
+                            </a>
+                          </div>
                         </div>
                       </div>
                     )}
@@ -2593,8 +2628,10 @@ export function App() {
                         >
                           <div style={{ position: 'relative', height: '190px', backgroundColor: '#e6affc', overflow: 'hidden' }}>
                             <img 
-                              src="/Fotos/Imagen portada Evento - Desayuno - 06.webp" 
-                              alt="Desayuno WIC Colombia" 
+                              src="/Fotos/Fotos Desayuno 02/desayuno-2-01.webp" 
+                              alt="2do Desayuno WIC Colombia" 
+                              loading="lazy"
+                              decoding="async"
                               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                               onError={(e) => { (e.target as HTMLImageElement).src = '/Fotos/Imagen para Inicio - Eventos 04.webp'; }}
                             />
@@ -2626,14 +2663,14 @@ export function App() {
                               boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
                             }}>
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                <Sparkles size={13} style={{ fill: '#FFFFFF' }} /> Más de 30 Asistentes
+                                <Sparkles size={13} style={{ fill: '#FFFFFF' }} /> Más de 20 Asistentes
                               </span>
                             </span>
                           </div>
 
                           <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
                             <h3 style={{ fontSize: '1.25rem', fontFamily: "'Montserrat', sans-serif", color: '#1E1B4B', fontWeight: '800', marginBottom: '0.5rem', lineHeight: '1.3' }}>
-                              Desayuno WIC Colombia
+                              2do Desayuno WIC Colombia
                             </h3>
                             
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#64748B', fontSize: '0.82rem', fontWeight: '600', marginBottom: '0.85rem' }}>
@@ -2641,7 +2678,7 @@ export function App() {
                             </div>
 
                             <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: '1.6', marginBottom: '1.5rem', flex: 1, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                              Encuentro de alta dirección y liderazgo de mujeres líderes en Gobierno Corporativo, Riesgos y Compliance.
+                              Espacio cercano de relacionamiento, diálogo y lanzamiento oficial de wiccolombia.com junto a nuestras fundadoras e integrantes.
                             </p>
 
                             <button 

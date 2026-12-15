@@ -1098,13 +1098,12 @@ export function App() {
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, [activeTab]);
 
-  // Event Hero Slides (Auto Carousel for Eventos)
+  // Event Hero Slides (Auto Carousel for Eventos - vista general original)
   const eventSlides = [
-    '/Fotos/Fotos Desayuno 02/desayuno-2-01.webp',
-    '/Fotos/Fotos Desayuno 02/desayuno-2-04.webp',
-    '/Fotos/Fotos Desayuno 02/desayuno-2-07.webp',
-    '/Fotos/Fotos Desayuno 02/desayuno-2-10.webp',
-    '/Fotos/Fotos Desayuno 02/desayuno-2-12.webp'
+    '/Fotos/Imagen portada Evento - Desayuno - 06.webp',
+    '/Fotos/Imagen para Inicio - Eventos 04.webp',
+    '/Fotos/Imagen para Miniatura de Evento - 05.webp',
+    '/Fotos/Imagen para Inicio - 02.webp'
   ];
 
   // Event Auto slide
@@ -2078,27 +2077,27 @@ export function App() {
                       EVENTO DESTACADO
                     </span>
                     <h2 style={{ fontSize: '2.2rem', marginTop: '1rem', marginBottom: '1.25rem', lineHeight: '1.3' }}>
-                      Así vivimos nuestro 2° Desayuno: Relacionamiento y Lanzamiento Digital
+                      Así vivimos nuestro 1° Desayuno: Conexión y liderazgo en Compliance
                     </h2>
                     <p style={{ color: '#475569', fontSize: '1.05rem', lineHeight: '1.7', marginBottom: '2rem' }}>
-                      El segundo desayuno de WIC Colombia reunió a las participantes con las fundadoras en el Metropolitan Club para fortalecer la red, compartir experiencias personales y profesionales, y presentar wiccolombia.com como vitrina para visibilizar los servicios y proyectos de nuestras integrantes.
+                      Espacios exclusivos donde la alta dirección y la integridad corporativa se encuentran. Así fue nuestro primer encuentro de Mujeres en Compliance en el Metropolitan Club, una mañana diseñada para potenciar el apoyo mutuo, el networking estratégico y el intercambio de conocimiento especializado entre líderes que transforman el sector.
                     </p>
                     <button 
                       className="btn btn-fuchsia"
                       onClick={() => {
                         setActiveTab('eventos');
-                        openEventDetail('desayuno-2');
+                        openEventDetail('desayuno-1');
                       }}
                     >
                       Ver Reseña Completa <ArrowRight size={18} />
                     </button>
                   </div>
 
-                  {/* FOTO AL FRENTE */}
+                  {/* FOTO AL FRENTE (FOTO 04) */}
                   <div className="reveal-right">
                     <img 
-                      src="/Fotos/Fotos Desayuno 02/desayuno-2-01.webp" 
-                      alt="2do Desayuno Mujeres en Compliance Colombia" 
+                      src="/Fotos/Imagen para Inicio - Eventos 04.webp" 
+                      alt="1° Desayuno Mujeres en Compliance Colombia" 
                       loading="lazy"
                       decoding="async"
                       style={{
@@ -2138,8 +2137,13 @@ export function App() {
               justifyContent: 'center'
             }}>
               <img 
-                src={eventSlides[eventSlide]}
-                alt="Fondo Eventos WIC" 
+                src={(() => {
+                  const slidesForHeader = viewingEventDetail && currentEvent?.photos?.length
+                    ? currentEvent.photos
+                    : eventSlides;
+                  return slidesForHeader[eventSlide % slidesForHeader.length];
+                })()}
+                alt={viewingEventDetail ? `Fondo ${currentEvent.title}` : 'Fondo Eventos WIC'} 
                 style={{
                   position: 'absolute',
                   inset: 0,

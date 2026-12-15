@@ -1100,10 +1100,11 @@ export function App() {
 
   // Event Hero Slides (Auto Carousel for Eventos)
   const eventSlides = [
-    '/Fotos/Imagen portada Evento - Desayuno - 06.webp',
-    '/Fotos/Imagen para Inicio - Eventos 04.webp',
-    '/Fotos/Imagen para Miniatura de Evento - 05.webp',
-    '/Fotos/Imagen para Inicio - 02.webp'
+    '/Fotos/Fotos Desayuno 02/desayuno-2-01.webp',
+    '/Fotos/Fotos Desayuno 02/desayuno-2-04.webp',
+    '/Fotos/Fotos Desayuno 02/desayuno-2-07.webp',
+    '/Fotos/Fotos Desayuno 02/desayuno-2-10.webp',
+    '/Fotos/Fotos Desayuno 02/desayuno-2-12.webp'
   ];
 
   // Event Auto slide

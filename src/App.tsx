@@ -195,6 +195,39 @@ const ANUNCIOS_DATA: AnuncioItem[] = [
 const EVENTS_DATA: Record<string, EventDetailData> = {
   'desayuno-1': {
     id: 'desayuno-1',
+    title: 'Desayuno WIC Colombia',
+    badge: 'EVENTO REALIZADO',
+    subtitle: 'Conexión, Apoyo Mutuo y Liderazgo Estratégico en Compliance',
+    location: 'Metropolitan Club · Bogotá, Colombia',
+    dateStr: 'Junio, 2026',
+    isPast: true,
+    attendeesCount: 'Más de 30 Asistentes',
+    heroGradient: 'linear-gradient(105deg, #0F172A 0%, #af1daa 55%, #eb54ff 100%)',
+    heroImage: '/Fotos/Imagen portada Evento - Desayuno - 06.webp',
+    photos: [
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (1).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (2).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (3).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (4).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (5).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (6).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (7).webp',
+      '/Fotos/Fotos Desayuno 07/Desayuno WIC COL 07 (8).webp',
+    ],
+    description: [
+      'El Desayuno de Trabajo WIC Colombia reunió a destacadas especialistas, directoras legales y oficiales de cumplimiento para analizar las tendencias clave en Gobierno Corporativo, Gestión de Riesgos y Compliance. Un encuentro exclusivo de aprendizaje, intercambio de experiencias y networking estratégico entre líderes del sector público y privado.'
+    ],
+    agenda: [
+      { time: '08:00 – 08:30', title: 'Registro & Desayuno de Networking', desc: 'Recepción de asistentes e integración estratégica.', sala: 'Salón Principal' },
+      { time: '08:30 – 09:30', title: 'Ponencia Principal: Gobierno Corporativo y Compliance', desc: 'Conferencia sobre buenas prácticas de gobierno e integridad corporativa.', sala: 'Auditorio' },
+      { time: '09:30 – 10:30', title: 'Mesa de Diálogo & Cierre', desc: 'Espacio de preguntas, conclusiones y compromisos de la red.', sala: 'Salón Principal' },
+    ],
+    speakers: [
+      { name: 'ADRIANA PATRICIA GÓMEZ BARAJAS', role: 'Presidenta WIC Colombia & Socia Cremades & Calvo-Sotelo', photo: '/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp' }
+    ]
+  },
+  'desayuno-2': {
+    id: 'desayuno-2',
     title: '2do Desayuno WIC Colombia',
     badge: 'EVENTO REALIZADO',
     subtitle: 'Relacionamiento, Diálogo y Lanzamiento Digital de WIC Colombia',
@@ -2053,7 +2086,7 @@ export function App() {
                       className="btn btn-fuchsia"
                       onClick={() => {
                         setActiveTab('eventos');
-                        openEventDetail('desayuno-1');
+                        openEventDetail('desayuno-2');
                       }}
                     >
                       Ver Reseña Completa <ArrowRight size={18} />
@@ -2468,29 +2501,31 @@ export function App() {
                             hideHeader={true}
                           />
 
-                          <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
-                            <a
-                              href="https://drive.google.com/drive/folders/1rjb9QpbOcVvrNCiPagtkPxhxVP0GgqCe?usp=sharing"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                backgroundColor: '#FFFFFF',
-                                color: '#af1daa',
-                                border: '1.5px solid #e6affc',
-                                padding: '0.7rem 1.5rem',
-                                borderRadius: '9999px',
-                                fontWeight: '700',
-                                fontSize: '0.85rem',
-                                textDecoration: 'none',
-                                boxShadow: '0 4px 12px rgba(175, 29, 170, 0.08)'
-                              }}
-                            >
-                              <ExternalLink size={15} /> Abrir galería oficial completa en Google Drive
-                            </a>
-                          </div>
+                          {currentEvent.id === 'desayuno-2' && (
+                            <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+                              <a
+                                href="https://drive.google.com/drive/folders/1rjb9QpbOcVvrNCiPagtkPxhxVP0GgqCe?usp=sharing"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.5rem',
+                                  backgroundColor: '#FFFFFF',
+                                  color: '#af1daa',
+                                  border: '1.5px solid #e6affc',
+                                  padding: '0.7rem 1.5rem',
+                                  borderRadius: '9999px',
+                                  fontWeight: '700',
+                                  fontSize: '0.85rem',
+                                  textDecoration: 'none',
+                                  boxShadow: '0 4px 12px rgba(175, 29, 170, 0.08)'
+                                }}
+                              >
+                                <ExternalLink size={15} /> Abrir galería oficial completa en Google Drive
+                              </a>
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
@@ -2610,137 +2645,118 @@ export function App() {
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem' }} className="events-grid-3col">
                         
-                        {/* TARJETA 1: DESAYUNO WIC COLOMBIA */}
-                        <div 
-                          className="card-hover" 
-                          onClick={() => openEventDetail('desayuno-1')}
-                          style={{
-                            backgroundColor: '#FFFFFF',
-                            borderRadius: '20px',
-                            border: '1.5px solid #e6affc',
-                            overflow: 'hidden',
-                            boxShadow: '0 8px 24px rgba(175, 29, 170, 0.08)',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            transition: 'all 0.3s ease'
-                          }}
-                        >
-                          <div style={{ position: 'relative', height: '190px', backgroundColor: '#e6affc', overflow: 'hidden' }}>
-                            <img 
-                              src="/Fotos/Fotos Desayuno 02/desayuno-2-01.webp" 
-                              alt="2do Desayuno WIC Colombia" 
-                              loading="lazy"
-                              decoding="async"
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              onError={(e) => { (e.target as HTMLImageElement).src = '/Fotos/Imagen para Inicio - Eventos 04.webp'; }}
-                            />
-                            <span style={{ 
-                              position: 'absolute', 
-                              top: '0.75rem', 
-                              left: '0.75rem', 
-                              backgroundColor: '#af1daa', 
-                              color: '#FFFFFF', 
-                              padding: '0.3rem 0.75rem', 
-                              fontSize: '0.65rem', 
-                              fontWeight: '800', 
-                              letterSpacing: '1px', 
-                              borderRadius: '9999px',
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
-                            }}>
-                              EVENTO REALIZADO
-                            </span>
-                            <span style={{ 
-                              position: 'absolute', 
-                              bottom: '0.75rem', 
-                              right: '0.75rem', 
-                              backgroundColor: '#eb54ff', 
-                              color: '#FFFFFF', 
-                              padding: '0.3rem 0.75rem', 
-                              borderRadius: '9999px', 
-                              fontSize: '0.7rem', 
-                              fontWeight: '800',
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
-                            }}>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                <Sparkles size={13} style={{ fill: '#FFFFFF' }} /> Más de 20 Asistentes
-                              </span>
-                            </span>
-                          </div>
-
-                          <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                            <h3 style={{ fontSize: '1.25rem', fontFamily: "'Montserrat', sans-serif", color: '#1E1B4B', fontWeight: '800', marginBottom: '0.5rem', lineHeight: '1.3' }}>
-                              2do Desayuno WIC Colombia
-                            </h3>
-                            
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#64748B', fontSize: '0.82rem', fontWeight: '600', marginBottom: '0.85rem' }}>
-                              <MapPin size={15} style={{ color: '#af1daa' }} /> Metropolitan Club · Bogotá, Colombia
-                            </div>
-
-                            <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: '1.6', marginBottom: '1.5rem', flex: 1, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                              Espacio cercano de relacionamiento, diálogo y lanzamiento oficial de wiccolombia.com junto a nuestras fundadoras e integrantes.
-                            </p>
-
-                            <button 
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openEventDetail('desayuno-1');
-                              }}
-                              style={{ 
-                                width: '100%', 
-                                background: 'linear-gradient(135deg, #af1daa 0%, #eb54ff 100%)', 
-                                color: '#FFFFFF', 
-                                border: 'none', 
-                                padding: '0.75rem 1.25rem', 
-                                borderRadius: '9999px', 
-                                fontWeight: '800', 
-                                fontSize: '0.85rem', 
+                        {/* TARJETAS 1 Y 2: EVENTOS REALIZADOS (2DO Y 1ER DESAYUNO WIC COLOMBIA) */}
+                        {[
+                          {
+                            id: 'desayuno-2',
+                            summary: 'Espacio cercano de relacionamiento, diálogo y lanzamiento oficial de wiccolombia.com junto a nuestras fundadoras e integrantes.'
+                          },
+                          {
+                            id: 'desayuno-1',
+                            summary: 'Encuentro de alta dirección y liderazgo de mujeres líderes en Gobierno Corporativo, Riesgos y Compliance.'
+                          }
+                        ].map(({ id, summary }) => {
+                          const ev = EVENTS_DATA[id];
+                          return (
+                            <div
+                              key={ev.id}
+                              className="card-hover"
+                              onClick={() => openEventDetail(ev.id)}
+                              style={{
+                                backgroundColor: '#FFFFFF',
+                                borderRadius: '20px',
+                                border: '1.5px solid #e6affc',
+                                overflow: 'hidden',
+                                boxShadow: '0 8px 24px rgba(175, 29, 170, 0.08)',
                                 cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '0.4rem',
-                                boxShadow: '0 4px 14px rgba(175, 29, 170, 0.3)'
+                                display: 'flex',
+                                flexDirection: 'column',
+                                transition: 'all 0.3s ease'
                               }}
                             >
-                              Ver Información Completa <ChevronRight size={16} />
-                            </button>
-                          </div>
-                        </div>
+                              <div style={{ position: 'relative', height: '190px', backgroundColor: '#e6affc', overflow: 'hidden' }}>
+                                <img
+                                  src={ev.heroImage}
+                                  alt={ev.title}
+                                  loading="lazy"
+                                  decoding="async"
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                  onError={(e) => { (e.target as HTMLImageElement).src = '/Fotos/Imagen para Inicio - Eventos 04.webp'; }}
+                                />
+                                <span style={{
+                                  position: 'absolute',
+                                  top: '0.75rem',
+                                  left: '0.75rem',
+                                  backgroundColor: '#af1daa',
+                                  color: '#FFFFFF',
+                                  padding: '0.3rem 0.75rem',
+                                  fontSize: '0.65rem',
+                                  fontWeight: '800',
+                                  letterSpacing: '1px',
+                                  borderRadius: '9999px',
+                                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
+                                }}>
+                                  {ev.badge}
+                                </span>
+                                <span style={{
+                                  position: 'absolute',
+                                  bottom: '0.75rem',
+                                  right: '0.75rem',
+                                  backgroundColor: '#eb54ff',
+                                  color: '#FFFFFF',
+                                  padding: '0.3rem 0.75rem',
+                                  borderRadius: '9999px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: '800',
+                                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
+                                }}>
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                    <Sparkles size={13} style={{ fill: '#FFFFFF' }} /> {ev.attendeesCount}
+                                  </span>
+                                </span>
+                              </div>
 
-                        {/* TARJETA 2: PRÓXIMAMENTE - PRÓXIMO EVENTO */}
-                        <div 
-                          style={{
-                            backgroundColor: '#FFFFFF',
-                            borderRadius: '20px',
-                            border: '2px dashed #e6affc',
-                            overflow: 'hidden',
-                            boxShadow: '0 4px 14px rgba(175, 29, 170, 0.04)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '2.5rem 1.5rem',
-                            textAlign: 'center',
-                            minHeight: '380px'
-                          }}
-                        >
-                          <div style={{ width: '60px', height: '60px', borderRadius: '50%', backgroundColor: '#f4f4f4', border: '1.5px solid #e6affc', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.25rem' }}>
-                            <Calendar size={26} style={{ color: '#af1daa' }} />
-                          </div>
-                          <span style={{ backgroundColor: 'rgba(230, 175, 252, 0.25)', color: '#af1daa', padding: '0.35rem 0.9rem', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '0.85rem' }}>
-                            PRÓXIMAMENTE
-                          </span>
-                          <h3 style={{ fontSize: '1.3rem', fontFamily: "'Montserrat', sans-serif", color: '#1E1B4B', fontWeight: '800', marginBottom: '0.5rem' }}>
-                            Muy pronto, otro evento
-                          </h3>
-                          <p style={{ color: '#64748B', fontSize: '0.85rem', lineHeight: '1.6', maxWidth: '240px', margin: '0 auto 1.5rem' }}>
-                            Estamos preparando nuevos espacios de networking y conferencias técnicas para nuestra comunidad.
-                          </p>
-                          <span style={{ color: '#eb54ff', fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.5px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Sparkles size={14} style={{ fill: '#eb54ff' }} /> Próxima fecha 2026
-                          </span>
-                        </div>
+                              <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                                <h3 style={{ fontSize: '1.25rem', fontFamily: "'Montserrat', sans-serif", color: '#1E1B4B', fontWeight: '800', marginBottom: '0.5rem', lineHeight: '1.3' }}>
+                                  {ev.title}
+                                </h3>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#64748B', fontSize: '0.82rem', fontWeight: '600', marginBottom: '0.85rem' }}>
+                                  <MapPin size={15} style={{ color: '#af1daa' }} /> {ev.location}
+                                </div>
+
+                                <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: '1.6', marginBottom: '1.5rem', flex: 1, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                                  {summary}
+                                </p>
+
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openEventDetail(ev.id);
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    background: 'linear-gradient(135deg, #af1daa 0%, #eb54ff 100%)',
+                                    color: '#FFFFFF',
+                                    border: 'none',
+                                    padding: '0.75rem 1.25rem',
+                                    borderRadius: '9999px',
+                                    fontWeight: '800',
+                                    fontSize: '0.85rem',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '0.4rem',
+                                    boxShadow: '0 4px 14px rgba(175, 29, 170, 0.3)'
+                                  }}
+                                >
+                                  Ver Información Completa <ChevronRight size={16} />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
 
                         {/* TARJETA 3: PRÓXIMAMENTE - PRÓXIMO EVENTO */}
                         <div 
@@ -2769,7 +2785,7 @@ export function App() {
                             Muy pronto, otro evento
                           </h3>
                           <p style={{ color: '#64748B', fontSize: '0.85rem', lineHeight: '1.6', maxWidth: '240px', margin: '0 auto 1.5rem' }}>
-                            Un nuevo taller especializado en Gobierno Corporativo y Compliance se anunciará pronto.
+                            Estamos preparando nuevos espacios de networking y conferencias técnicas para nuestra comunidad.
                           </p>
                           <span style={{ color: '#eb54ff', fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.5px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                             <Sparkles size={14} style={{ fill: '#eb54ff' }} /> Próxima fecha 2026

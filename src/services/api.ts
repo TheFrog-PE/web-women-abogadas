@@ -402,61 +402,26 @@ export interface SolicitudItem {
   updated_at: string | null;
 }
 
-const FORMSUBMIT_EMAIL = 'informes@wiccolombia.com';
-
-async function sendFormSubmitNotification(payload: SolicitudPayload): Promise<boolean> {
-  const tipoLabels: Record<SolicitudPayload['tipo_solicitud'], string> = {
-    afiliacion: 'Postulación de Afiliación WIC',
-    opentowork: 'Solicitud Open to Work',
-    articulo: 'Propuesta Editorial / Artículo',
-    contacto: 'Consulta Institucional',
-  };
-
-  const tipoLabel = tipoLabels[payload.tipo_solicitud] || 'Solicitud Web';
-  const cleanName = (payload.nombre_completo || '').trim();
-  const cleanEmail = (payload.email || '').trim();
-
-  // Payload estructurado siguiendo buenas prácticas anti-spam:
-  // - Asunto sobrio sin mayúsculas excesivas ni signos de exclamación
-  // - _replyto apuntando al correo real del remitente para responder directo desde Google Workspace
-  // - _template: 'table' para formato limpio y legible
-  // - _honey como trampa invisible contra bots
-  const emailBody: Record<string, string> = {
-    _subject: `${tipoLabel} - ${cleanName} | WIC Colombia`,
-    _replyto: cleanEmail,
-    _template: 'table',
-    _captcha: 'false',
-    _honey: '',
-    'Tipo de solicitud': tipoLabel,
-    'Nombre completo': cleanName,
-    'Correo electrónico': cleanEmail,
-  };
-
-  if (payload.telefono?.trim()) emailBody['Teléfono / WhatsApp'] = payload.telefono.trim();
-  if (payload.empresa?.trim()) emailBody['Empresa / Firma'] = payload.empresa.trim();
-  if (payload.cargo_actual?.trim()) emailBody['Especialidad / Cargo'] = payload.cargo_actual.trim();
-  if (payload.experiencia_anos?.trim()) emailBody['Experiencia en Compliance'] = payload.experiencia_anos.trim();
-  if (payload.plan_interes?.trim()) emailBody['Plan de interés'] = payload.plan_interes.trim();
-  if (payload.linkedin_url?.trim()) emailBody['Perfil LinkedIn'] = payload.linkedin_url.trim();
-  if (payload.motivo_postulacion?.trim()) emailBody['Mensaje / Detalle'] = payload.motivo_postulacion.trim();
-  emailBody['Origen'] = typeof window !== 'undefined' ? window.location.href : 'https://wiccolombia.com';
-
+async function sendVercelEmailNotification(payload: SolicitudPayload): Promise<boolean> {
   try {
     const res = await fetchWithTimeout(
-      `https://formsubmit.co/ajax/${encodeURIComponent(FORMSUBMIT_EMAIL)}`,
+      '/api/send-mail',
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify(emailBody),
+        body: JSON.stringify({
+          ...payload,
+          origen: typeof window !== 'undefined' ? window.location.href : 'https://wiccolombia.com',
+        }),
       },
-      10000
+      12000
     );
     if (!res.ok) return false;
     const data = await res.json().catch(() => null);
-    return Boolean(data && (data.success === 'true' || data.success === true));
+    return Boolean(data && data.success === true);
   } catch {
     return false;
   }
@@ -487,7 +452,7 @@ export async function submitSolicitud(payload: SolicitudPayload): Promise<{ succ
     };
   })();
 
-  const mailPromise = sendFormSubmitNotification(payload);
+  const mailPromise = sendVercelEmailNotification(payload);
 
   const [dbResult, mailResult] = await Promise.allSettled([dbPromise, mailPromise]);
 

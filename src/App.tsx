@@ -2535,32 +2535,6 @@ export function App() {
                             isPast={currentEvent.isPast}
                             hideHeader={true}
                           />
-
-                          {currentEvent.id === 'desayuno-2' && (
-                            <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
-                              <a
-                                href="https://drive.google.com/drive/folders/1rjb9QpbOcVvrNCiPagtkPxhxVP0GgqCe?usp=sharing"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.5rem',
-                                  backgroundColor: '#FFFFFF',
-                                  color: '#af1daa',
-                                  border: '1.5px solid #e6affc',
-                                  padding: '0.7rem 1.5rem',
-                                  borderRadius: '9999px',
-                                  fontWeight: '700',
-                                  fontSize: '0.85rem',
-                                  textDecoration: 'none',
-                                  boxShadow: '0 4px 12px rgba(175, 29, 170, 0.08)'
-                                }}
-                              >
-                                <ExternalLink size={15} /> Abrir galería oficial completa en Google Drive
-                              </a>
-                            </div>
-                          )}
                         </div>
                       </div>
                     )}

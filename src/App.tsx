@@ -26,7 +26,6 @@ import {
   EyeOff,
   LogOut,
   Share2,
-  Download,
   LayoutDashboard,
   TrendingUp,
   FileText,
@@ -1100,13 +1099,13 @@ export function App() {
     setMemberPhotoPos({ x: mMeta.x, y: mMeta.y });
   }, [editingMember?.id]);
 
-  // ── CUENTA REGRESIVA REAL hacia el evento (24 Nov 2026) ──
-  const eventDate = new Date('2026-11-24T08:00:00');
+  // ── CUENTA REGRESIVA REAL (solo se activa si existe una fecha de evento futura) ──
   const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   useEffect(() => {
+    const targetMs = new Date('2026-11-24T08:00:00').getTime();
+    if (targetMs <= Date.now()) return;
     const tick = () => {
-      const now = new Date();
-      const diff = eventDate.getTime() - now.getTime();
+      const diff = targetMs - Date.now();
       if (diff <= 0) { setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0 }); return; }
       setCountdown({
         days: Math.floor(diff / (1000 * 60 * 60 * 24)),
@@ -2480,13 +2479,13 @@ export function App() {
                               )}
                             </div>
 
-                            <button
-                              onClick={() => showAdminToast('Descargando memorias', 'Preparando memorias técnicas del evento en PDF...', 'success')}
+                            <a
+                              href={`mailto:informes@wiccolombia.com?subject=${encodeURIComponent(`Solicitud de memorias - ${currentEvent.title}`)}`}
                               className="events-download-btn"
-                              style={{ width: '100%', maxWidth: '100%', background: 'linear-gradient(90deg, #af1daa, #eb54ff)', color: '#FFFFFF', border: 'none', padding: '0.85rem 0.65rem', fontWeight: '800', borderRadius: '8px', fontSize: '0.88rem', cursor: 'pointer', marginBottom: '1rem', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', whiteSpace: 'normal', wordBreak: 'break-word', boxSizing: 'border-box' }}
+                              style={{ width: '100%', maxWidth: '100%', background: 'linear-gradient(90deg, #af1daa, #eb54ff)', color: '#FFFFFF', border: 'none', padding: '0.85rem 0.65rem', fontWeight: '800', borderRadius: '8px', fontSize: '0.88rem', cursor: 'pointer', marginBottom: '1rem', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', whiteSpace: 'normal', wordBreak: 'break-word', boxSizing: 'border-box', textDecoration: 'none' }}
                             >
-                              <Download size={17} style={{ flexShrink: 0 }} /> <span>DESCARGAR MEMORIAS (PDF)</span>
-                            </button>
+                              <Mail size={17} style={{ flexShrink: 0 }} /> <span>SOLICITAR MEMORIAS</span>
+                            </a>
 
                             <div style={{ borderTop: '1px solid #e6affc', paddingTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#475569', fontSize: '0.85rem' }}>
@@ -2645,12 +2644,12 @@ export function App() {
                       <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: '1rem', maxWidth: '520px', margin: '0 auto 2rem', lineHeight: '1.6' }}>
                         Maximiza la visibilidad de tu empresa frente a los líderes de cumplimiento más influyentes de Colombia.
                       </p>
-                      <button
-                        onClick={() => showAdminToast('Solicitud recibida', 'Gracias por tu interés. Nos pondremos en contacto contigo pronto.', 'success')}
-                        style={{ backgroundColor: '#FFFFFF', color: '#af1daa', border: 'none', padding: '0.85rem 2.5rem', borderRadius: '9999px', fontWeight: '800', fontSize: '0.95rem', cursor: 'pointer' }}
+                      <a
+                        href={`mailto:informes@wiccolombia.com?subject=${encodeURIComponent('Interés en auspiciar evento - WIC Colombia')}`}
+                        style={{ display: 'inline-block', backgroundColor: '#FFFFFF', color: '#af1daa', border: 'none', padding: '0.85rem 2.5rem', borderRadius: '9999px', fontWeight: '800', fontSize: '0.95rem', cursor: 'pointer', textDecoration: 'none' }}
                       >
                         CONTACTAR AL ORGANIZADOR
-                      </button>
+                      </a>
                     </div>
 
                   </div>
@@ -4811,48 +4810,40 @@ export function App() {
                       </h3>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                        {[
-                          {
-                            title: 'Más allá del cumplimiento: una mirada práctica al rol estratégico...',
-                            date: '20 DE MAYO DE 2026',
-                            image: '/Fotos/Imagen para Inicio - 03.webp'
-                          },
-                          {
-                            title: 'Cumplimiento en la era moderna: el riesgo ya no está solo en el sistema...',
-                            date: '25 DE MARZO DE 2026',
-                            image: '/Fotos/Imagen para Inicio - 02.webp'
-                          },
-                          {
-                            title: '¿Puede la IA ser la guardia contra el lavado de dinero?',
-                            date: '15 DE MARZO DE 2026',
-                            image: '/Fotos/Imagen para Inicio - Eventos 04.webp'
-                          }
-                        ].map((item, rIdx) => (
-                          <div 
-                            key={rIdx} 
-                            onClick={() => {
-                              const match = articlesList[rIdx % articlesList.length];
-                              if (match) openArticleDetail(match);
+                        {articlesList
+                          .filter((a) => a.status !== 'Borrador' && a.status !== 'Programado')
+                          .slice(0, 3)
+                          .map((relArt) => (
+                          <a
+                            key={relArt.id}
+                            href={`/contenido/${encodeURIComponent(getArticleSlug(relArt))}`}
+                            onClick={(e) => {
+                              if (isPlainLeftClick(e)) {
+                                e.preventDefault();
+                                openArticleDetail(relArt);
+                              }
                             }}
-                            style={{ display: 'flex', gap: '0.85rem', alignItems: 'center', cursor: 'pointer' }}
+                            style={{ display: 'flex', gap: '0.85rem', alignItems: 'center', cursor: 'pointer', textDecoration: 'none' }}
                           >
                             <div style={{ width: '56px', height: '56px', borderRadius: '6px', overflow: 'hidden', backgroundColor: '#CBD5E1', flexShrink: 0 }}>
                               <img 
-                                src={item.image} 
-                                alt={item.title}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                src={relArt.image || '/Fotos/Imagen para Inicio - Eventos 04.webp'} 
+                                alt={relArt.title}
+                                loading="lazy"
+                                decoding="async"
+                                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: parseImageMeta(relArt.image).objectPosition }}
                                 onError={(e) => { (e.target as HTMLImageElement).style.backgroundColor = '#CBD5E1'; }}
                               />
                             </div>
                             <div>
                               <h4 style={{ fontSize: '0.82rem', fontFamily: "'Montserrat', sans-serif", fontWeight: '700', color: '#1E1B4B', lineHeight: '1.35', marginBottom: '0.25rem' }}>
-                                {item.title}
+                                {relArt.title}
                               </h4>
-                              <span style={{ fontSize: '0.68rem', color: '#94A3B8', fontWeight: '600' }}>
-                                {item.date}
+                              <span style={{ fontSize: '0.68rem', color: '#94A3B8', fontWeight: '600', textTransform: 'uppercase' }}>
+                                {relArt.date}
                               </span>
                             </div>
-                          </div>
+                          </a>
                         ))}
                       </div>
                     </div>
@@ -6107,7 +6098,7 @@ export function App() {
               
               {/* BADGE PILL */}
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(175, 29, 170, 0.08)', border: '1px solid rgba(175, 29, 170, 0.25)', padding: '0.45rem 1.25rem', borderRadius: '9999px', color: '#af1daa', fontSize: '0.78rem', fontWeight: '700', letterSpacing: '0.5px', textTransform: 'uppercase', marginBottom: '1.5rem' }} className="reveal">
-                CONVOCATORIA DE ADMISIÓN ABIERTA 2024
+                CONVOCATORIA DE ADMISIÓN ABIERTA 2026
               </div>
 
               {/* TÍTULO PRINCIPAL */}

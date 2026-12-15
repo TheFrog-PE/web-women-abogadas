@@ -1,5 +1,41 @@
 import nodemailer from 'nodemailer';
 
+const ALLOWED_ORIGINS = [
+  'https://wiccolombia.com',
+  'https://www.wiccolombia.com',
+  'https://web-women-abogadas.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:3000',
+];
+
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutos
+const RATE_LIMIT_MAX = 5;
+const ipHits = new Map<string, number[]>();
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const recent = (ipHits.get(ip) || []).filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT_MAX) {
+    ipHits.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  ipHits.set(ip, recent);
+  return false;
+}
+
+function isAllowedSource(req: any): boolean {
+  const origin = String(req.headers?.origin || '').trim().toLowerCase();
+  const referer = String(req.headers?.referer || '').trim().toLowerCase();
+  if (origin) {
+    return ALLOWED_ORIGINS.some((o) => origin === o);
+  }
+  if (referer) {
+    return ALLOWED_ORIGINS.some((o) => referer.startsWith(`${o}/`) || referer === o);
+  }
+  return false;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -7,6 +43,10 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function cleanField(value: unknown, maxLen = 500): string {
+  return String(value ?? '').trim().slice(0, maxLen);
 }
 
 const TIPO_LABELS: Record<string, string> = {
@@ -22,6 +62,19 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ success: false, error: 'Método no permitido' });
   }
 
+  if (!isAllowedSource(req)) {
+    return res.status(403).json({ success: false, error: 'Origen no autorizado.' });
+  }
+
+  const forwarded = String(req.headers?.['x-forwarded-for'] || '');
+  const clientIp = (forwarded.split(',')[0] || req.socket?.remoteAddress || 'unknown').trim();
+  if (isRateLimited(clientIp)) {
+    return res.status(429).json({
+      success: false,
+      error: 'Has realizado demasiados envíos en pocos minutos. Intenta nuevamente en breve.',
+    });
+  }
+
   const smtpUser = (process.env.SMTP_USER || 'informes@wiccolombia.com').trim();
   const smtpPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '').trim();
 
@@ -35,9 +88,14 @@ export default async function handler(req: any, res: any) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
 
-    const nombre = String(body.nombre_completo || body.nombre || '').trim();
-    const email = String(body.email || '').trim();
-    const tipo = String(body.tipo_solicitud || 'afiliacion').toLowerCase().trim();
+    // Honeypot anti-bots: si viene relleno, responder OK sin enviar correo
+    if (body._honey || body.website) {
+      return res.status(200).json({ success: true, message: 'Correo enviado correctamente.' });
+    }
+
+    const nombre = cleanField(body.nombre_completo || body.nombre, 160);
+    const email = cleanField(body.email, 190);
+    const tipo = cleanField(body.tipo_solicitud || 'afiliacion', 40).toLowerCase();
     const tipoLabel = TIPO_LABELS[tipo] || 'Solicitud Web';
 
     if (!nombre || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -53,30 +111,23 @@ export default async function handler(req: any, res: any) {
       ['Correo electrónico', email],
     ];
 
-    if (body.telefono && String(body.telefono).trim()) {
-      fields.push(['Teléfono / WhatsApp', String(body.telefono).trim()]);
-    }
-    if (body.empresa && String(body.empresa).trim()) {
-      fields.push(['Empresa / Firma', String(body.empresa).trim()]);
-    }
-    if (body.cargo_actual && String(body.cargo_actual).trim()) {
-      fields.push(['Especialidad / Cargo', String(body.cargo_actual).trim()]);
-    }
-    if (body.experiencia_anos && String(body.experiencia_anos).trim()) {
-      fields.push(['Experiencia en Compliance', String(body.experiencia_anos).trim()]);
-    }
-    if (body.plan_interes && String(body.plan_interes).trim()) {
-      fields.push(['Plan de interés', String(body.plan_interes).trim()]);
-    }
-    if (body.linkedin_url && String(body.linkedin_url).trim()) {
-      fields.push(['Perfil LinkedIn', String(body.linkedin_url).trim()]);
-    }
-    if (body.motivo_postulacion && String(body.motivo_postulacion).trim()) {
-      fields.push(['Mensaje / Detalle', String(body.motivo_postulacion).trim()]);
-    }
-    if (body.origen && String(body.origen).trim()) {
-      fields.push(['Página de origen', String(body.origen).trim()]);
-    }
+    const telefono = cleanField(body.telefono, 50);
+    const empresa = cleanField(body.empresa, 200);
+    const cargo = cleanField(body.cargo_actual, 200);
+    const experiencia = cleanField(body.experiencia_anos, 80);
+    const plan = cleanField(body.plan_interes, 180);
+    const linkedin = cleanField(body.linkedin_url, 300);
+    const motivo = cleanField(body.motivo_postulacion, 2500);
+    const origen = cleanField(body.origen, 300);
+
+    if (telefono) fields.push(['Teléfono / WhatsApp', telefono]);
+    if (empresa) fields.push(['Empresa / Firma', empresa]);
+    if (cargo) fields.push(['Especialidad / Cargo', cargo]);
+    if (experiencia) fields.push(['Experiencia en Compliance', experiencia]);
+    if (plan) fields.push(['Plan de interés', plan]);
+    if (linkedin) fields.push(['Perfil LinkedIn', linkedin]);
+    if (motivo) fields.push(['Mensaje / Detalle', motivo]);
+    if (origen) fields.push(['Página de origen', origen]);
 
     const rowsHtml = fields
       .map(
@@ -137,7 +188,7 @@ export default async function handler(req: any, res: any) {
     await transporter.sendMail({
       from: `"WIC Colombia Web" <${smtpUser}>`,
       to: smtpUser,
-      replyTo: `"${nombre.replace(/"/g, '')}" <${email}>`,
+      replyTo: `"${nombre.replace(/["\r\n]/g, '')}" <${email}>`,
       subject: `${tipoLabel} - ${nombre} | WIC Colombia`,
       text: textBody,
       html: htmlBody,

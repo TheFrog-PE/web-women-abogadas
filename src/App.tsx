@@ -145,6 +145,8 @@ export interface EventDetailData {
   agenda: AgendaItem[];
   speakers: EventSpeaker[];
   attendeesCount?: string;
+  seoKeywords?: string;
+  photoAlts?: string[];
 }
 
 const AVATAR_FALLBACK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 24 24' fill='%2394A3B8'%3E%3Crect width='24' height='24' fill='%23CBD5E1'/%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
@@ -226,6 +228,17 @@ const EVENTS_DATA: Record<string, EventDetailData> = {
     ],
     speakers: [
       { name: 'ADRIANA PATRICIA GÓMEZ BARAJAS', role: 'Presidenta WIC Colombia & Socia Cremades & Calvo-Sotelo', photo: '/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp' }
+    ],
+    seoKeywords: 'Desayuno WIC Colombia, Gobierno Corporativo, Compliance, SAGRILAFT, Gestión de Riesgos y Liderazgo Femenino en Bogotá',
+    photoAlts: [
+      'Apertura del 1er Desayuno WIC Colombia de mujeres líderes en compliance y gobierno corporativo en el Metropolitan Club de Bogotá',
+      'Mesa ejecutiva de networking y cumplimiento normativo SAGRILAFT y PTEE durante el Desayuno WIC Colombia',
+      'Intercambio de experiencias en ética empresarial y gestión de riesgos entre oficiales de cumplimiento en Bogotá',
+      'Ponencia sobre buen gobierno corporativo y liderazgo femenino en el 1er Desayuno de Women in Compliance Colombia',
+      'Conversatorio de abogadas y directoras legales especialistas en compliance corporativo en Colombia',
+      'Espacio de diálogo estratégico sobre prevención de riesgos y cultura de integridad en WIC Colombia',
+      'Participación de líderes de cumplimiento normativo del sector público y privado en el Desayuno WIC Colombia',
+      'Fotografía grupal oficial de fundadoras y asistentes del 1er Desayuno Women in Compliance Colombia en Bogotá'
     ]
   },
   'desayuno-2': {
@@ -269,6 +282,21 @@ const EVENTS_DATA: Record<string, EventDetailData> = {
     ],
     speakers: [
       { name: 'ADRIANA PATRICIA GÓMEZ BARAJAS', role: 'Presidenta WIC Colombia & Socia Cremades & Calvo-Sotelo', photo: '/Fotos/Miembros/ADRIANA PATRICIA GOMEZ BARAJAS.webp' }
+    ],
+    seoKeywords: '2do Desayuno WIC Colombia, Lanzamiento Digital wiccolombia.com, Networking Compliance, Ética Empresarial y Liderazgo Femenino en Bogotá',
+    photoAlts: [
+      'Material institucional y bienvenida del 2do Desayuno WIC Colombia en el Metropolitan Club de Bogotá',
+      'Presentación de propósito y pilares de ética, compliance y liderazgo femenino en el 2do Desayuno WIC Colombia',
+      'Integrantes y fundadoras compartiendo experiencias en gobierno corporativo y cumplimiento normativo en Bogotá',
+      'Lanzamiento oficial del portal web wiccolombia.com y estrategia digital de Women in Compliance Colombia',
+      'Mesa de diálogo entre mujeres líderes en compliance, gestión de riesgos y consultoría empresarial en Colombia',
+      'Conversatorio y conexión entre pares sobre proyectos, servicios y visibilidad en nichos empresariales de compliance',
+      'Espacio de networking estratégico del 2do Desayuno de Women in Compliance Colombia en el Metropolitan Club',
+      'Intervención de especialistas y oficiales de cumplimiento durante el 2do Desayuno WIC Colombia',
+      'Reunión de la comunidad de mujeres en cumplimiento normativo, SAGRILAFT y PTEE en Bogotá',
+      'Cierre de mesa y adelanto de próximos eventos presenciales y de formación en WIC Colombia',
+      'Momento de relacionamiento profesional entre abogadas y consultoras de gobierno corporativo en Colombia',
+      'Registro fotográfico oficial y testimonios del 2do Desayuno Women in Compliance Colombia en Bogotá'
     ]
   }
 };
@@ -2248,7 +2276,8 @@ export function App() {
                       }}>
                         <img
                           src={currentEvent.heroImage}
-                          alt={currentEvent.title}
+                          alt={`${currentEvent.title} - ${currentEvent.seoKeywords || 'Women in Compliance Colombia'}`}
+                          title={currentEvent.title}
                           style={{ 
                             width: '100%', 
                             height: '100%', 
@@ -2351,9 +2380,12 @@ export function App() {
                             ))}
                           </div>
 
-                          {/* Carrusel interactivo optimizado: auto-movimiento continuo ("de lado a lado") + swipe táctil */}
+                          {/* Carrusel superior: muestra únicamente las primeras 5 fotografías destacadas */}
                           <EventPhotosCarousel 
-                            photos={currentEvent.photos} 
+                            photos={currentEvent.photos.slice(0, 5)} 
+                            photoAlts={currentEvent.photoAlts?.slice(0, 5)}
+                            seoContext={currentEvent.seoKeywords}
+                            badgeLabel={currentEvent.photos.length > 5 ? '5 Fotos Destacadas' : undefined}
                             eventTitle={currentEvent.title} 
                             isPast={currentEvent.isPast} 
                           />
@@ -2531,6 +2563,8 @@ export function App() {
 
                           <EventPhotosCarousel 
                             photos={currentEvent.photos} 
+                            photoAlts={currentEvent.photoAlts}
+                            seoContext={currentEvent.seoKeywords}
                             eventTitle={currentEvent.title} 
                             isPast={currentEvent.isPast}
                             hideHeader={true}

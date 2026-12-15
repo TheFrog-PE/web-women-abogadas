@@ -8,6 +8,9 @@ interface EventPhotosCarouselProps {
   isPast?: boolean;
   className?: string;
   hideHeader?: boolean;
+  photoAlts?: string[];
+  seoContext?: string;
+  badgeLabel?: string;
 }
 
 const PHOTO_FALLBACK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 24 24' fill='%2394A3B8'%3E%3Crect width='24' height='24' fill='%23CBD5E1'/%3E%3Cpath d='M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z'/%3E%3C/svg%3E";
@@ -17,8 +20,13 @@ export const EventPhotosCarousel: React.FC<EventPhotosCarouselProps> = ({
   eventTitle,
   isPast = true,
   className = '',
-  hideHeader = false
+  hideHeader = false,
+  photoAlts,
+  seoContext = 'Compliance, Gobierno Corporativo, Ética Empresarial y Liderazgo Femenino en Colombia - WIC Colombia',
+  badgeLabel
 }) => {
+  const getPhotoAlt = (index: number) =>
+    photoAlts?.[index] || `${eventTitle} - Fotografía ${index + 1} | ${seoContext}`;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -323,7 +331,7 @@ export const EventPhotosCarousel: React.FC<EventPhotosCarouselProps> = ({
               }}
             >
               <Camera size={14} style={{ color: '#af1daa' }} />
-              <span>{photos.length} Fotos del Evento</span>
+              <span>{badgeLabel || `${photos.length} Fotos del Evento`}</span>
             </div>
             <span 
               style={{ 
@@ -475,7 +483,8 @@ export const EventPhotosCarousel: React.FC<EventPhotosCarouselProps> = ({
           >
             <img
               src={src}
-              alt={`Fotografía ${i + 1} del evento ${eventTitle} - WIC Colombia`}
+              alt={getPhotoAlt(i)}
+              title={getPhotoAlt(i)}
               loading="lazy"
               decoding="async"
               draggable={false}
@@ -724,7 +733,8 @@ export const EventPhotosCarousel: React.FC<EventPhotosCarouselProps> = ({
 
             <img
               src={photos[lightboxIndex]}
-              alt={`Fotografía ampliada ${lightboxIndex + 1} de ${eventTitle}`}
+              alt={getPhotoAlt(lightboxIndex)}
+              title={getPhotoAlt(lightboxIndex)}
               onClick={(e) => e.stopPropagation()}
               style={{
                 maxHeight: '75vh',

@@ -266,6 +266,9 @@ const EVENTS_DATA: Record<string, EventDetailData> = {
       '/Fotos/Fotos Desayuno 02/desayuno-2-10.webp',
       '/Fotos/Fotos Desayuno 02/desayuno-2-11.webp',
       '/Fotos/Fotos Desayuno 02/desayuno-2-12.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-13.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-14.webp',
+      '/Fotos/Fotos Desayuno 02/desayuno-2-15.webp',
     ],
     description: [
       'El segundo desayuno de WIC Colombia reunió a las participantes con las fundadoras en un espacio cercano de relacionamiento, diálogo e intercambio de experiencias tanto personales como profesionales. Durante el encuentro se socializó el fortalecimiento digital de la red, las redes sociales y el lanzamiento de la página web como una vitrina para visibilizar a las integrantes en sus nichos empresariales y dar a conocer sus servicios y proyectos.'
@@ -296,7 +299,10 @@ const EVENTS_DATA: Record<string, EventDetailData> = {
       'Reunión de la comunidad de mujeres en cumplimiento normativo, SAGRILAFT y PTEE en Bogotá',
       'Cierre de mesa y adelanto de próximos eventos presenciales y de formación en WIC Colombia',
       'Momento de relacionamiento profesional entre abogadas y consultoras de gobierno corporativo en Colombia',
-      'Registro fotográfico oficial y testimonios del 2do Desayuno Women in Compliance Colombia en Bogotá'
+      'Registro fotográfico oficial y testimonios del 2do Desayuno Women in Compliance Colombia en Bogotá',
+      'Participante compartiendo experiencias de liderazgo femenino y ética corporativa durante el 2do Desayuno WIC Colombia',
+      'Conversación cercana entre integrantes de la red Women in Compliance Colombia en el Metropolitan Club de Bogotá',
+      'Mesa de networking y sala de diálogo con firmas aliadas Preciado Abogados y Cremades & Calvo-Sotelo en el 2do Desayuno WIC Colombia'
     ]
   }
 };

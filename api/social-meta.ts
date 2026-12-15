@@ -30,6 +30,18 @@ const STATIC_ROUTES: Record<string, Omit<RouteMeta, 'url' | 'type'>> = {
       'Agenda de eventos, desayunos ejecutivos y espacios de networking de alta dirección en compliance, riesgos y gobierno corporativo en Colombia.',
     image: `${SITE_URL}/Fotos/Imagen%20portada%20Evento%20-%20Desayuno%20-%2006.jpg`,
   },
+  '/eventos/2do-desayuno-wic-colombia-lanzamiento-digital-compliance': {
+    title: '2do Desayuno WIC Colombia | Eventos WIC Colombia',
+    description:
+      'Segundo desayuno de WIC Colombia en el Metropolitan Club de Bogotá: relacionamiento, diálogo y lanzamiento oficial de wiccolombia.com.',
+    image: `${SITE_URL}/Fotos/Fotos%20Desayuno%2002/desayuno-2-01.webp`,
+  },
+  '/eventos/desayuno-wic-colombia-liderazgo-compliance': {
+    title: 'Desayuno WIC Colombia | Eventos WIC Colombia',
+    description:
+      'Desayuno de Trabajo WIC Colombia en el Metropolitan Club de Bogotá: conexión, apoyo mutuo y liderazgo estratégico en Compliance y Gobierno Corporativo.',
+    image: `${SITE_URL}/Fotos/Imagen%20portada%20Evento%20-%20Desayuno%20-%2006.jpg`,
+  },
   '/contenido': {
     title: 'Contenidos y Artículos de Compliance | WIC Colombia',
     description:

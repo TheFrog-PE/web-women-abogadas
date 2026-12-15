@@ -83,6 +83,17 @@
       "destination": "/api/social-meta?path=/$1"
     },
     {
+      "source": "/eventos/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|LinkedInBot|Twitterbot|Slackbot|TelegramBot|Discordbot).*"
+        }
+      ],
+      "destination": "/api/social-meta?path=/eventos/:slug"
+    },
+    {
       "source": "/contenido/:slug",
       "has": [
         {

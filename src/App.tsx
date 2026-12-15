@@ -131,6 +131,7 @@ export interface AgendaItem {
 
 export interface EventDetailData {
   id: string;
+  slug: string;
   title: string;
   badge: string;
   subtitle: string;
@@ -195,6 +196,7 @@ const ANUNCIOS_DATA: AnuncioItem[] = [
 const EVENTS_DATA: Record<string, EventDetailData> = {
   'desayuno-1': {
     id: 'desayuno-1',
+    slug: 'desayuno-wic-colombia-liderazgo-compliance',
     title: 'Desayuno WIC Colombia',
     badge: 'EVENTO REALIZADO',
     subtitle: 'Conexión, Apoyo Mutuo y Liderazgo Estratégico en Compliance',
@@ -228,6 +230,7 @@ const EVENTS_DATA: Record<string, EventDetailData> = {
   },
   'desayuno-2': {
     id: 'desayuno-2',
+    slug: '2do-desayuno-wic-colombia-lanzamiento-digital-compliance',
     title: '2do Desayuno WIC Colombia',
     badge: 'EVENTO REALIZADO',
     subtitle: 'Relacionamiento, Diálogo y Lanzamiento Digital de WIC Colombia',
@@ -520,13 +523,16 @@ function getEventIdFromLocation(): string | null {
   const path = window.location.pathname.replace(/\/+$/, '');
   const match = path.match(/^\/eventos\/([^/]+)$/i);
   if (!match) return null;
+  let token = match[1];
   try {
-    const id = decodeURIComponent(match[1]).toLowerCase();
-    return EVENTS_DATA[id] ? id : null;
+    token = decodeURIComponent(match[1]);
   } catch {
-    const id = match[1].toLowerCase();
-    return EVENTS_DATA[id] ? id : null;
+    token = match[1];
   }
+  const normalized = token.toLowerCase();
+  if (EVENTS_DATA[normalized]) return normalized;
+  const bySlug = Object.values(EVENTS_DATA).find((ev) => ev.slug.toLowerCase() === normalized);
+  return bySlug ? bySlug.id : null;
 }
 
 function getTabFromLocation(): AppTab {
@@ -1233,7 +1239,7 @@ export function App() {
       : articleSlug
         ? `/contenido/${encodeURIComponent(articleSlug)}`
         : isViewingPublicEvent && currentEvent
-          ? `/eventos/${encodeURIComponent(currentEvent.id)}`
+          ? `/eventos/${encodeURIComponent(currentEvent.slug || currentEvent.id)}`
           : TAB_PATHS[activeTab];
 
     if (activeTab !== '404' && !waitingInitialArticle && !adminPreviewOrigin) {

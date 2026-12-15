@@ -103,6 +103,26 @@ export default async function handler(_req: any, res: any) {
       },
     },
     {
+      loc: `${SITE_URL}/eventos/2do-desayuno-wic-colombia-lanzamiento-digital-compliance`,
+      lastmod: today,
+      changefreq: 'monthly',
+      priority: '0.85',
+      image: {
+        loc: `${SITE_URL}/Fotos/Fotos%20Desayuno%2002/desayuno-2-01.webp`,
+        title: '2do Desayuno WIC Colombia - Relacionamiento y Lanzamiento Digital en Compliance',
+      },
+    },
+    {
+      loc: `${SITE_URL}/eventos/desayuno-wic-colombia-liderazgo-compliance`,
+      lastmod: today,
+      changefreq: 'monthly',
+      priority: '0.85',
+      image: {
+        loc: `${SITE_URL}/Fotos/Imagen%20portada%20Evento%20-%20Desayuno%20-%2006.jpg`,
+        title: 'Desayuno WIC Colombia - Conexión y Liderazgo Estratégico en Compliance',
+      },
+    },
+    {
       loc: `${SITE_URL}/contenido`,
       lastmod: today,
       changefreq: 'weekly',

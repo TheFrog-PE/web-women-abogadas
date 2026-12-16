@@ -874,7 +874,15 @@ export function App() {
   const [articleFormSubmitted, setArticleFormSubmitted] = useState(false);
   const [articleFormData, setArticleFormData] = useState({ name: '', email: '', message: '' });
 
-  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
+  const [selectedArticle, setSelectedArticle] = useState<Article | null>(() => {
+    const initialSlug = getArticleSlugFromLocation();
+    if (!initialSlug) return null;
+    const match = articlesList.find((a) => {
+      const slug = getArticleSlug(a).toLowerCase();
+      return slug === initialSlug.toLowerCase() || a.id.toLowerCase() === initialSlug.toLowerCase();
+    });
+    return match || null;
+  });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const openArticleDetail = (art: Article) => {
@@ -1187,17 +1195,20 @@ export function App() {
   useEffect(() => {
     const targetSlug = initialArticleSlugRef.current;
     if (!targetSlug || activeTab !== 'contenido' || adminPreviewOrigin) return;
+    if (selectedArticle) {
+      initialArticleSlugRef.current = null;
+      return;
+    }
     const match = articlesList.find((a) => {
       const slug = getArticleSlug(a).toLowerCase();
       return slug === targetSlug.toLowerCase() || a.id.toLowerCase() === targetSlug.toLowerCase();
     });
     if (match) {
       setSelectedArticle(match);
-      initialArticleSlugRef.current = null;
     } else if (articlesLoaded) {
       initialArticleSlugRef.current = null;
     }
-  }, [activeTab, articlesList, articlesLoaded, adminPreviewOrigin]);
+  }, [activeTab, articlesList, articlesLoaded, adminPreviewOrigin, selectedArticle]);
 
   // ── ROUTER: botones atrás/adelante del navegador y cambios de hash (#admin, #unete) ──
   useEffect(() => {
